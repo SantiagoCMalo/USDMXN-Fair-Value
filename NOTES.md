@@ -311,3 +311,55 @@ simulated or the published value.
 As fixed beforehand: no claim of a long-run fair value and no further
 cointegration attempts. "Fair value" from here means a model-implied level.
 Next question: does the point-in-time gap predict 1-3 month returns beyond carry.
+
+## 2026-12-20 — Return prediction protocol (written before the result)
+
+First half only, `core`. Signal: the real-time gap (log spot minus expanding
+fair value) at each Friday close from 2007-01-05. Return: sell USDMXN forward at
+the next business day's close, hold 1, 2 or 3 calendar months; spot plus carry,
+no costs. Only trades that end by 2015-06-05 count.
+
+Regression: return on the gap and on the carry known at the signal, Newey-West
+with lags equal to the weeks of overlap (5, 9, 13).
+
+**Rule: pass only if the 3-month gap coefficient is positive with t above 3.95.**
+1 and 2 months (cutoffs 3.06 and 3.54) are support only.
+
+### Why not 1.96
+
+`scripts/prediction_power.py` redraws whole weeks of spot and driver changes from
+the first half, so nothing predicts spot, and repeats the full procedure,
+expanding fit included. The gap contains spot, and returns overlap, so t is
+biased upwards: mean 0.92 at 3 months, above 1.96 in 22% of histories. The 97.5th
+percentile is 3.95 (3.06 at 1 month, 3.54 at 2 months).
+
+**Known limits.** If spot closes 3.2%, 5.6% or 10% of its gap each week, the
+test passes in 13%, 33% and 65% of histories.
+
+Reported, not part of the rule: spot return alone, gap without carry,
+non-overlapping 3-month periods, and signals from September 2008 to March 2009
+left out.
+
+## 2026-12-20 — Return prediction result for `core`: FAIL
+
+`scripts/run_prediction.py`, signals 2007-01-05 to 2015-02-27, every trade closed
+by 2015-06-05. Strategy variants: 0 (a regression, not a strategy).
+
+| Horizon | Signals | Gap coefficient | t | Cutoff |
+|---|---|---|---|---|
+| 1 month | 435 | +0.066 | 1.07 | 3.06 |
+| 2 months | 430 | +0.177 | 1.54 | 3.54 |
+| 3 months | 426 | +0.236 | 1.62 | 3.95 |
+
+The sign is the expected one (a 6% gap, one sd, goes with about 1.4% more MXN
+return over 3 months) but no horizon passes its cutoff, nor even 1.96. Carry has
+a negative, insignificant coefficient (-2.2 to -3.1).
+
+Checks (not part of the rule): spot return alone gives the same t. Without carry,
+t is 0.59 to 0.95. Leaving out September 2008 to March 2009 raises the 3-month t
+to 2.93, still below 3.95. Non-overlapping 3-month periods (32-33 each): t
+between 0.86 and 2.27, using ordinary standard errors.
+
+### Decision
+
+The gap of `core` does not predict MXN returns beyond carry in the first half.

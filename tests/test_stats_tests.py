@@ -14,7 +14,9 @@ from usdmxn.stats_tests import (
     gregory_hansen,
     johansen,
     long_run_gap,
+    predictive_regression,
     simulate_gregory_hansen,
+    simulate_prediction,
     unit_root_table,
     var_lags,
 )
@@ -153,3 +155,25 @@ def test_simulated_statistic_separates_link_from_no_link() -> None:
     none = [simulate_gregory_hansen(0.0, 300, 2, 0.15, True, s) for s in range(10)]
     link = [simulate_gregory_hansen(-0.5, 300, 2, 0.15, True, s) for s in range(10)]
     assert max(link) < min(none)
+
+
+def test_predictive_regression_separates_gap_from_carry() -> None:
+    rng = np.random.default_rng(0)
+    gap, carry, noise = (pd.Series(v, index=WEEKS) for v in rng.normal(size=(3, N)))
+    result = predictive_regression(0.5 * gap + carry + 0.1 * noise, gap, carry, 4)
+    assert result.loc[["gap", "carry"], "coef"].tolist() == pytest.approx(
+        [0.5, 1.0], abs=0.03
+    )
+    assert result.loc["gap", "t_stat"] > 10
+
+
+def test_simulated_prediction_is_stronger_when_the_gap_closes() -> None:
+    data = make_data(-0.2).rename(columns={"a": "rate_diff_12m"})
+    names = ["rate_diff_12m", "b"]
+    stats = {
+        g: np.mean(
+            [simulate_prediction(data, names, g, 4, 5, 156, s) for s in range(8)]
+        )
+        for g in (0.0, -0.2)
+    }
+    assert stats[-0.2] > stats[0.0] + 2

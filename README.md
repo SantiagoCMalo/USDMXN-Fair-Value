@@ -25,6 +25,8 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
     uv run python scripts/gate_power.py       # how often the gate detects a true link
     uv run python scripts/gregory_hansen_power.py # critical value and power, simulated
     uv run python scripts/run_gregory_hansen.py   # cointegration with one break
+    uv run python scripts/prediction_power.py   # cutoff and power, simulated
+    uv run python scripts/run_prediction.py     # does the gap predict returns
     uv run python scripts/compare_ppp.py      # old PPP vs. CPI-only PPP
 
  Clone to a Mac-native (APFS) disk, not an exFAT external drive:

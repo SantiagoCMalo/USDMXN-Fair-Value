@@ -94,6 +94,17 @@ gregory_hansen:
   trim: 0.15
   critical_value: -6.80
 
+# Does the real-time gap predict MXN returns beyond carry? First half only. Passes
+# only if the gap coefficient at main_horizon is positive and its t-statistic is
+# above critical_t, set by scripts/prediction_power.py on simulated data.
+prediction:
+  spec: core
+  horizons_months: [1, 2, 3]
+  main_horizon_months: 3
+  hac_lags_weeks: {1: 5, 2: 9, 3: 13}   # weeks by which returns overlap
+  critical_t: {1: 3.06, 2: 3.54, 3: 3.95}   # 97.5th percentile, nothing predictable
+  crisis: {start: 2008-09-01, end: 2009-03-31}   # robustness: signals left out
+
 signal:
   zscore_windows_weeks: [26, 52, 104]
   position_cap: 2.0

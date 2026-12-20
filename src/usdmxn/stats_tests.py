@@ -16,6 +16,8 @@ from statsmodels.tsa.api import VAR
 from statsmodels.tsa.stattools import adfuller, coint, kpss
 from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
+from usdmxn.fair_value import expanding_fair_value
+
 LEVEL_COLUMN = {0.10: 0, 0.05: 1, 0.01: 2}
 
 
@@ -355,3 +357,67 @@ def detection_rates(
         p_value = engle_granger(data["y"], data[[0, 1, 2, 3]], 1, fixed_lag=True)[1]
         hits += [p_value < 0.05, johansen(data, 2)[0] > 0]
     return float(hits[0] / runs), float(hits[1] / runs)
+
+
+def predictive_regression(
+    returns: pd.Series, gap: pd.Series, carry: pd.Series, hac_lags: int
+) -> pd.DataFrame:
+    """Regress later MXN returns on the gap and on carry known at the signal.
+
+    Returns:
+        Coefficient and Newey-West t-statistic by regressor. Overlapping returns
+        and a gap that contains spot make ordinary cutoffs for t too lenient.
+    """
+    table = pd.DataFrame({"returns": returns, "gap": gap, "carry": carry}).dropna()
+    fit = sm.OLS(table["returns"], sm.add_constant(table[["gap", "carry"]])).fit(
+        cov_type="HAC", cov_kwds={"maxlags": hac_lags, "use_correction": True}
+    )
+    return pd.DataFrame({"coef": fit.params, "t_stat": fit.tvalues})
+
+
+def simulate_prediction(
+    data: pd.DataFrame,
+    names: Sequence[str],
+    gamma: float,
+    horizon: int,
+    hac_lags: int,
+    min_train: int,
+    seed: int,
+) -> float:
+    """t-statistic of the gap on one simulated history, with the full procedure.
+
+    Whole weeks of changes in spot and drivers are drawn at random, so their
+    links within a week survive but nothing predicts spot. The expanding fair
+    value is estimated again on each history.
+
+    Args:
+        data: weekly ``log_spot`` and drivers, including ``rate_diff_12m``.
+        names: drivers in the fair value equation.
+        gamma: weekly share of the true gap closed, as a negative number. Zero
+            means spot cannot be predicted, which gives critical values.
+        horizon: weeks over which returns are measured.
+        hac_lags: Newey-West lags.
+        min_train: weeks before the first fair value.
+        seed: random seed.
+    """
+    rng = np.random.default_rng(seed)
+    names = list(names)
+    changes = data[["log_spot", *names]].diff().dropna()
+    changes["log_spot"] -= changes["log_spot"].mean()
+    draws = changes.to_numpy()[rng.integers(len(changes), size=len(changes))]
+    levels = data[["log_spot", *names]].iloc[0].to_numpy() + np.vstack(
+        [np.zeros(draws.shape[1]), np.cumsum(draws, axis=0)]
+    )
+    if gamma:
+        _, params = long_run_gap(data["log_spot"], data[names])
+        target = params["const"] + levels[:, 1:] @ params[names].to_numpy()
+        for t in range(1, len(levels)):
+            previous = levels[t - 1, 0]
+            pull = gamma * (previous - target[t - 1])
+            levels[t, 0] = previous + draws[t - 1, 0] + pull
+    panel = pd.DataFrame(levels, index=data.index, columns=["log_spot", *names])
+    gap = panel["log_spot"] - expanding_fair_value(panel, names, min_train).log_fair
+    carry = panel["rate_diff_12m"] * horizon / 52
+    returns = carry + panel["log_spot"] - panel["log_spot"].shift(-horizon)
+    result = predictive_regression(returns, gap, carry, hac_lags)
+    return float(result.loc["gap", "t_stat"])
