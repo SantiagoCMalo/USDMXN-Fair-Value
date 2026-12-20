@@ -247,6 +247,91 @@ def bai_perron(
     return int(scores.idxmin()), dates, scores
 
 
+def _adf_aic(resid: np.ndarray, max_lags: int) -> tuple[float, int]:
+    """ADF t-statistic of residuals, no constant, lags chosen by the AIC.
+
+    All lag lengths are compared, and the statistic computed, on the same weeks.
+    """
+    change = np.diff(resid)
+    target = change[max_lags:]
+    columns = [resid[max_lags:-1]]
+    columns += [change[max_lags - k : len(change) - k] for k in range(1, max_lags + 1)]
+    design = np.column_stack(columns)
+    xx, xy, yy = design.T @ design, design.T @ target, target @ target
+    n, best = len(target), (np.inf, np.nan, 0)
+    for lags in range(max_lags + 1):
+        size = lags + 1
+        inverse = np.linalg.inv(xx[:size, :size])
+        beta = inverse @ xy[:size]
+        ssr = yy - beta @ xy[:size]
+        aic = n * np.log(ssr / n) + 2 * size
+        if aic < best[0]:
+            t_stat = beta[0] / np.sqrt(inverse[0, 0] * ssr / (n - size))
+            best = (aic, t_stat, lags)
+    return float(best[1]), best[2]
+
+
+def gregory_hansen(
+    y: np.ndarray, x: np.ndarray, max_lags: int, trim: float
+) -> tuple[float, int, int]:
+    """Test for cointegration that allows one change in every coefficient.
+
+    Gregory and Hansen (1996), regime shift model (C/S), ADF* statistic: the
+    lowest residual ADF statistic over all break dates. The null is no
+    cointegration. Ordinary ADF or Engle-Granger critical values do not apply.
+
+    Args:
+        y: dependent series, in levels.
+        x: regressors, in levels, one per column; a constant is added.
+        max_lags: highest lag the AIC may pick.
+        trim: share of the sample excluded as a break date at each end.
+
+    Returns:
+        ADF*, position of the first week of the second regime, and lags used.
+    """
+    n = len(y)
+    scaled = (x - x.mean(axis=0)) / x.std(axis=0)
+    design = np.column_stack([np.ones(n), scaled])
+    centered = y - y.mean()
+    first = int(np.ceil(trim * n))
+    best = (np.inf, 0, 0)
+    for cut in range(first, n - first + 1):
+        resid = np.empty(n)
+        for part in (slice(None, cut), slice(cut, None)):
+            z, target = design[part], centered[part]
+            resid[part] = target - z @ np.linalg.solve(z.T @ z, z.T @ target)
+        stat, lags = _adf_aic(resid, max_lags)
+        if stat < best[0]:
+            best = (stat, cut, lags)
+    return best
+
+
+def simulate_gregory_hansen(
+    gamma: float,
+    weeks: int,
+    max_lags: int,
+    trim: float,
+    with_break: bool,
+    seed: int,
+) -> float:
+    """ADF* on one simulated sample with four random walks as regressors.
+
+    The gap closes by ``-gamma`` per week. With a break, every coefficient changes
+    at a random date. Zero gamma means no cointegration, which gives critical values.
+    """
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=(weeks, 4)).cumsum(axis=0)
+    noise = rng.normal(size=weeks)
+    gap = np.zeros(weeks)
+    for t in range(1, weeks):
+        gap[t] = (1 + gamma) * gap[t - 1] + noise[t]
+    cut = int(rng.uniform(trim, 1 - trim) * weeks)
+    y = x.sum(axis=1) + gap
+    if with_break:
+        y[cut:] += 2.0 + 0.5 * x[cut:].sum(axis=1)
+    return gregory_hansen(y, x, max_lags, trim)[0]
+
+
 def detection_rates(
     gamma: float, weeks: int, runs: int, seed: int = 0
 ) -> tuple[float, float]:

@@ -256,3 +256,58 @@ strategy variant count stays at 0. Cointegration specifications tried: 1.
 ### Decision
 
 No backtest of `core` as specified. Next model to be agreed before it is tested.
+
+## 2026-12-20 — Gregory-Hansen protocol (written before the result)
+
+Second cointegration attempt, and the last one. Same four `core` variables,
+weekly, first half only. One change in the constant and all coefficients (model
+C/S) at an unknown date, 15% trimmed at each end, ADF* with AIC lags up to 12.
+
+**Rule: pass only if ADF* is below -6.80.** The published 5% value, -6.41, is for
+very long samples. In simulated samples of 597 weeks without any link it gives
+false alarms in 9% (no break) to 12% (break) of cases. The simulated 5% values
+are -6.64 and -6.80; the stricter one is used.
+
+**Known limits.** With that cutoff, a true link with one break is detected in
+15%, 37%, 84% and 100% of samples when the gap closes by 3.1%, 5.6%, 10% and 15%
+a week. A fail is again "not shown".
+
+- Pass: build a fair value that adapts to breaks using past data only.
+- Fail: make no claim of a long-run fair value. Report it, and only test whether
+  the gap predicts returns.
+
+Reported but not part of the rule: fixed lags, coefficients in each regime and
+error correction on the gap with the break.
+
+## 2026-12-20 — Gregory-Hansen result for `core`: FAIL
+
+`scripts/run_gregory_hansen.py`, 597 weeks, first half only. Cointegration
+specifications tried: 2. Strategy variants: 0, no returns computed.
+
+ADF* is -5.79 against a cutoff of -6.80, with the break at 2008-11-14. The
+published 10% value (-6.17) would not be reached either. With at most 1, 2, 4 or
+8 lags ADF* is between -5.78 and -6.35, so no lag choice passes at 5%, under the
+simulated or the published value.
+
+| Coefficient | Before 2008-11-14 | After |
+|---|---|---|
+| CPI ratio | 0.53 | -0.06 |
+| Rate differential | 0.38 | -1.67 |
+| Brent | -0.05 | -0.10 |
+| DXY | 0.04 | 0.48 |
+
+### Reading
+
+- The CPI ratio has no link with spot after 2008 in this model, so relative PPP
+  does not anchor the fair value in that regime. The rate differential changes
+  sign and DXY becomes the main driver. These are descriptions, not tests.
+- The gap with the break closes by 6.6% a week (t -3.04, half-life 10 weeks), but
+  both the break and the coefficients were chosen with the full half. It is not
+  evidence of something tradable.
+- Two attempts, two fails, both with low power at these speeds.
+
+### Decision
+
+As fixed beforehand: no claim of a long-run fair value and no further
+cointegration attempts. "Fair value" from here means a model-implied level.
+Next question: does the point-in-time gap predict 1-3 month returns beyond carry.

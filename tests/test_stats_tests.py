@@ -4,14 +4,17 @@ import numpy as np
 import pandas as pd
 import pytest
 import statsmodels.api as sm
+from statsmodels.tsa.stattools import adfuller
 
 from usdmxn.stats_tests import (
     bai_perron,
     detection_rates,
     engle_granger,
     error_correction,
+    gregory_hansen,
     johansen,
     long_run_gap,
+    simulate_gregory_hansen,
     unit_root_table,
     var_lags,
 )
@@ -118,3 +121,35 @@ def test_detection_rates_rise_with_the_speed_of_correction() -> None:
     none, fast = detection_rates(0.0, 400, 30), detection_rates(-0.3, 400, 30)
     assert max(none) <= 0.25
     assert min(fast) >= 0.9
+
+
+def test_gregory_hansen_matches_brute_force() -> None:
+    data = make_data(-0.2, seed=5).iloc[:120]
+    y, x = data["log_spot"].to_numpy(), data[["a", "b"]].to_numpy()
+    stats = {}
+    for cut in range(18, 120 - 18 + 1):
+        late = (np.arange(120) >= cut).astype(float)[:, None]
+        design = np.column_stack([np.ones(120), x, late, late * x])
+        resid = sm.OLS(y, design).fit().resid
+        stats[cut] = adfuller(
+            resid, regression="n", maxlag=0, autolag=None, result_object=False
+        )[0]
+    stat, cut, lags = gregory_hansen(y, x, 0, 0.15)
+    assert stat == pytest.approx(min(stats.values()))
+    assert cut == min(stats, key=stats.get)
+    assert lags == 0
+
+
+def test_gregory_hansen_finds_a_link_that_changes_once() -> None:
+    data = make_data(-0.3)
+    y, x = data["log_spot"].to_numpy().copy(), data[["a", "b"]].to_numpy()
+    y[250:] += 3 + x[250:, 0]
+    stat, cut, _ = gregory_hansen(y, x, 4, 0.15)
+    assert stat < -6.41  # stricter than the 5% value for two regressors
+    assert abs(cut - 250) <= 10
+
+
+def test_simulated_statistic_separates_link_from_no_link() -> None:
+    none = [simulate_gregory_hansen(0.0, 300, 2, 0.15, True, s) for s in range(10)]
+    link = [simulate_gregory_hansen(-0.5, 300, 2, 0.15, True, s) for s in range(10)]
+    assert max(link) < min(none)

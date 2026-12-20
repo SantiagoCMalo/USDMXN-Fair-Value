@@ -85,6 +85,15 @@ gate:
   robustness_lags: [1, 2, 4, 8, 12]
   breaks: {max_breaks: 5, trim: 0.15}   # reported, not part of the rule
 
+# Second and last cointegration attempt: same variables, one change in all
+# coefficients at an unknown date. Passes only if ADF* < critical_value, the 5%
+# value simulated for 597 weeks by scripts/gregory_hansen_power.py.
+gregory_hansen:
+  spec: core
+  max_lags_weeks: 12
+  trim: 0.15
+  critical_value: -6.80
+
 signal:
   zscore_windows_weeks: [26, 52, 104]
   position_cap: 2.0
