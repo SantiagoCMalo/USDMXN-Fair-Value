@@ -89,3 +89,98 @@ sources that need no API key. Still no models and no returns.
 - Mexican CPI release dates. Remittances and Mexbol before November 2014.
 - Base transaction cost in `config/settings.yaml`.
 - How to fill holiday gaps in Brent and VIX (forward-fill in `pit.py`).
+
+## 2026-12-19 — Point-in-time panel
+
+Built `pit.py` and the daily and weekly (Friday) tables, 2004-01-02 to
+2026-11-13, 1,194 weeks. Still no models and no returns.
+
+### Result
+
+- No missing weeks in spot, DXY, forward points, Brent, VIX or either CPI index.
+- Every one of the 274 changes in visible US CPI falls on an ALFRED release date.
+- Replacing all data not yet public at a cutoff leaves the earlier panel
+  unchanged (tested at three cutoffs on synthetic data).
+
+### Decisions
+
+- **Remittances: end of the second following month.** The rule logged earlier
+  today (end of the following month) was too early: Banxico publishes in the
+  first days of the second month. This replaces it.
+- Prices are carried over closed markets for at most five business days.
+- After September 2025, visible US CPI does not change until 2025-12-18, when
+  November was released. October was never published.
+
+### Limitations
+
+- CFTC figures are assumed public on the Friday after their Tuesday. Holidays
+  and US government shutdowns delayed some reports by days or weeks, so add real
+  release dates before using positioning in any signal.
+- Bloomberg had already filled its own holidays in the workbook, so old prices
+  inside its columns cannot be detected here.
+
+### Open
+
+- None. The CPI ratio question is settled in the next entry.
+
+## 2026-12-19 — CPI-only PPP and port of FFV.R
+
+Everything below stops at 2022-12-30. The holdout was not estimated or printed.
+Still no strategy returns, so the strategy variant count stays at 0. Three fair
+value specifications now exist: `ffv`, `ffv_adj` and `core`.
+
+### PPP
+
+Old: 261-day average of spot times a factor between 0.99997 and 1.00013.
+New: `ln(MX CPI / US CPI)` for the same reference month, visible once both
+figures are public. For charts it is scaled to MXN with one constant, the average
+real level in 2000–2003. That constant cannot change any fitted value.
+
+First regression of `FFV.R`, full-sample daily fit, 2014-11-05 to 2022-12-30:
+
+| PPP used | R2 | Sd of gap to spot |
+|---|---|---|
+| Workbook (average of spot) | 0.818 | 4.4% |
+| CPI only | 0.710 | 5.5% |
+| None | 0.666 | 5.9% |
+
+PPP added 0.152 of R2 in the workbook version and adds 0.044 with CPI only, so
+about 70% of its contribution came from spot itself.
+
+### Where FFV.R could use future data
+
+| Lines | Problem | Fix here |
+|---|---|---|
+| 29, 35 and 51, 55 | Fits the full sample and predicts the same dates | Expanding window, re-estimated quarterly, prices later weeks only |
+| 29, 51 | PPP is an average that includes today's spot | CPI-only PPP |
+| 29, 51 | CPI inside PPP is dated before publication | `pit.py` |
+| 47-51 | Remittances are dated before publication | `pit.py` |
+| 81-83 | Z-score uses the full-sample mean and sd | Rolling window (signal step) |
+| 94-97 | Half-life comes from full-sample residuals | ECM on the expanding fit (statistics step) |
+| 104-107 | The z-score is rolling, but its fair value is not | Same expanding fair value |
+| 110-114 | The signal has no execution lag | Trade at t+1 (backtest step) |
+
+Not look-ahead, but also wrong: line 75 applies ordinary ADF p-values to
+regression residuals, which overstates stationarity. Engle-Granger critical
+values are needed.
+
+### Findings
+
+- **Unstable coefficients in `core` (2007-2022).** The DXY coefficient changes
+  sign 7 times, the rate differential twice, the CPI ratio once. This is a
+  warning for the cointegration gate.
+- **WTI and Brent offset each other** in both R models (one positive, one
+  negative): they are nearly the same variable.
+- **The rate differential has a positive sign** at the last estimate: high
+  Mexican rates go with a weak peso. This may be Banxico reacting to the peso.
+- **Bad MBONO 1Y data.** The yield is frozen at 3.92% from 2022-06-27 to
+  2022-07-13, then jumps to 9.79%. It is also unchanged for the last 74 business
+  days of the 2022 data. `ffv` and `ffv_adj` use it.
+
+### Decisions
+
+- `core` uses the rate differential implied by 12-month forwards. Dividing
+  points by spot cancels spot out. Correlation with the 1Y yield gap: 0.91.
+- `expanding_fair_value` refuses spot, PPP in MXN and raw forward points.
+- First fair value after 156 weeks of data.
+

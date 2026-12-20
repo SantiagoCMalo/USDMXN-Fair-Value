@@ -50,12 +50,28 @@ availability:
   market: same_day_close
   mx_cpi: end_of_following_month        # no release dates yet (about day 9)
   us_cpi: release_date                  # ALFRED vintage dates
-  remittances: end_of_following_month   # no release dates yet
+  # Banxico publishes in the first days of the second month after the reference
+  # month, so the end of the following month would be too early.
+  remittances: end_of_second_following_month
   cftc: friday_release                  # Tuesday data, published Friday
+
+point_in_time:
+  # Closed markets: reuse the last price for at most this many business days
+  max_carry_business_days: 5
 
 fair_value:
   window: expanding
   reestimate: quarterly
+  min_train_weeks: 156         # no fair value until 3 years of data exist
+  # Only sets the level at which PPP is drawn in MXN. Ends before the sample
+  # starts and cannot change any fitted value.
+  ppp_base: {start: 2000-01-01, end: 2003-12-31}
+  specs:
+    # The two regressions in FFV.R, with the CPI-only PPP
+    ffv: [wti_fut, brent_fut, ird_1y, spx, mexbol, log_cpi_ratio]
+    ffv_adj: [wti_fut, brent_fut, ird_1y, log_cpi_ratio, remittances, dxy]
+    # The roadmap's parsimonious model, available from 2004
+    core: [log_cpi_ratio, rate_diff_12m, log_brent, log_dxy]
 
 signal:
   zscore_windows_weeks: [26, 52, 104]
