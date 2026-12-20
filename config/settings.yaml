@@ -8,14 +8,50 @@ sample:
   holdout_start: 2023-01-01    # locked until the final run
   frequency: W-FRI
 
+source:
+  workbook: data/raw/FX_Monitor_2026-11-18.xlsx
+  # The two sheets hold different spot prices for 2026-11-18, so that day is an
+  # intraday snapshot rather than a close.
+  last_complete_date: 2026-11-17
+
+# Raw Bloomberg columns, found by ticker. Nothing calculated in the workbook is
+# read. unit: level | percent (6.50 -> 0.065) | fwd_points (390 -> 0.0390 MXN)
+series:
+  usdmxn:        {sheet: BBG, ticker: MXN Curncy, unit: level, availability: market}
+  dxy:           {sheet: BBG, ticker: DXY Curncy, unit: level, availability: market}
+  fwd_1m:        {sheet: BBG, ticker: MXN1M Curncy, unit: fwd_points, availability: market}
+  fwd_3m:        {sheet: BBG, ticker: MXN3M Curncy, unit: fwd_points, availability: market}
+  fwd_12m:       {sheet: BBG, ticker: MXN12M Curncy, unit: fwd_points, availability: market}
+  iv_1m:         {sheet: BBG, ticker: USDMXNV1M Curncy, unit: percent, availability: market}
+  ust_10y:       {sheet: BBG, ticker: USGG10YR Index, unit: percent, availability: market}
+  fed_funds:     {sheet: BBG, ticker: FEDL01 Index, unit: percent, availability: market}
+  tiie:          {sheet: BBG, ticker: MXIBTIEF Index, unit: percent, availability: market}
+  mx_cpi_yoy:    {sheet: BBG, ticker: MXCPYOY Index, unit: percent, availability: mx_cpi}
+  us_cpi_yoy:    {sheet: BBG, ticker: CPI YOY Index, unit: percent, availability: us_cpi}
+  cftc_lev_net:  {sheet: BBG, ticker: TFC1HLFN Index, unit: level, availability: cftc}
+  # FFV_Inputs starts 2014-11-05
+  brent_fut:     {sheet: FFV_Inputs, ticker: CO1 Comdty, unit: level, availability: market}
+  wti_fut:       {sheet: FFV_Inputs, ticker: CL1 Comdty, unit: level, availability: market}
+  spx:           {sheet: FFV_Inputs, ticker: SPX Index, unit: level, availability: market}
+  mexbol:        {sheet: FFV_Inputs, ticker: MEXBOL Index, unit: level, availability: market}
+  mbono_1y:      {sheet: FFV_Inputs, ticker: GTMXN1Y Govt, unit: percent, availability: market}
+  ust_1y:        {sheet: FFV_Inputs, ticker: USGG12M Index, unit: percent, availability: market}
+  remittances:   {sheet: FFV_Inputs, ticker: MXRETOT$ Index, unit: level, availability: remittances}
+
+# Free official sources, downloaded by scripts/fetch_web_data.py
+web_series:
+  brent_spot:    {source: EIA, availability: market}
+  vix:           {source: CBOE, availability: market}
+  mx_cpi:        {source: BIS, availability: mx_cpi}
+  us_cpi:        {source: BIS, availability: us_cpi}
+
 # When each kind of series becomes visible to the model
 availability:
   market: same_day_close
-  mx_cpi: release_date         # about 9 days after month-end
-  us_cpi: release_date         # middle of the next month
-  remittances: release_date    # about 1 month lag
-  cftc: friday_release         # Tuesday data, published Friday
-  fallback_monthly: end_of_following_month   # when release dates are missing
+  mx_cpi: end_of_following_month        # no release dates yet (about day 9)
+  us_cpi: release_date                  # ALFRED vintage dates
+  remittances: end_of_following_month   # no release dates yet
+  cftc: friday_release                  # Tuesday data, published Friday
 
 fair_value:
   window: expanding

@@ -6,6 +6,7 @@ import pytest
 
 MODULES = [
     "data_loader",
+    "web_data",
     "pit",
     "stats_tests",
     "fair_value",
