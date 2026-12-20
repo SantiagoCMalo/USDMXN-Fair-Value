@@ -1,0 +1,34 @@
+# Values come from the research roadmap. null = not decided yet.
+
+sample:
+  start: 2004-01-01            # expanding-window anchor
+  in_sample_end: 2017-12-31
+  oos_start: 2018-01-01        # walk-forward
+  oos_end: 2022-12-31
+  holdout_start: 2023-01-01    # locked until the final run
+  frequency: W-FRI
+
+# When each kind of series becomes visible to the model
+availability:
+  market: same_day_close
+  mx_cpi: release_date         # about 9 days after month-end
+  us_cpi: release_date         # middle of the next month
+  remittances: release_date    # about 1 month lag
+  cftc: friday_release         # Tuesday data, published Friday
+  fallback_monthly: end_of_following_month   # when release dates are missing
+
+fair_value:
+  window: expanding
+  reestimate: quarterly
+
+signal:
+  zscore_windows_weeks: [26, 52, 104]
+  position_cap: 2.0
+  vol_target_annual: 0.10      # roadmap example value
+
+backtest:
+  execution_lag_days: 1
+  horizons_months: [1, 2, 3]
+  base_cost_bps: null          # decide before step 4
+  cost_multiples: [1, 2, 3]
+  momentum_benchmark_weeks: 12

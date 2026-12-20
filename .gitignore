@@ -1,0 +1,25 @@
+# Licensed data: never commit (Bloomberg / WRDS do not allow redistribution)
+data/
+*.xlsx
+*.parquet
+
+# Secrets
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+._*
+
+# Build output
+build/
+dist/
+*.egg-info
