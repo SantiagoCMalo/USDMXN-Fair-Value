@@ -2,10 +2,10 @@
 
 sample:
   start: 2004-01-01            # expanding-window anchor
-  in_sample_end: 2017-12-31
-  oos_start: 2018-01-01        # walk-forward
-  oos_end: 2022-12-31
-  holdout_start: 2023-01-01    # locked until the final run
+  # Two halves of 597 weeks each
+  in_sample_end: 2015-06-05    # every choice is made on data up to here
+  oos_start: 2015-06-12        # locked until the final run, opened once
+  oos_end: 2026-11-13
   frequency: W-FRI
 
 source:
@@ -72,6 +72,18 @@ fair_value:
     ffv_adj: [wti_fut, brent_fut, ird_1y, log_cpi_ratio, remittances, dxy]
     # The roadmap's parsimonious model, available from 2004
     core: [log_cpi_ratio, rate_diff_12m, log_brent, log_dxy]
+
+# Go/no-go gate, run by scripts/run_gate.py on the first half only. Fixed before
+# any result was seen. Go needs all three: Engle-Granger p < significance,
+# Johansen trace rank >= 1, and a negative error-correction coefficient with a
+# Newey-West p < significance.
+gate:
+  spec: core
+  significance: 0.05
+  max_lags_weeks: 12           # the AIC picks the lag length up to this
+  hac_lags_weeks: 12
+  robustness_lags: [1, 2, 4, 8, 12]
+  breaks: {max_breaks: 5, trim: 0.15}   # reported, not part of the rule
 
 signal:
   zscore_windows_weeks: [26, 52, 104]

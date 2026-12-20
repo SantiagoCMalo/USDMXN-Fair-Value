@@ -1,12 +1,21 @@
 """Tests for the Bloomberg loader, on a tiny synthetic sheet."""
 
 from datetime import datetime
+from pathlib import Path
 
 import openpyxl
 import pandas as pd
 import pytest
 
-from usdmxn.data_loader import load_bloomberg, load_settings, parse_sheet, to_number
+from usdmxn.data_loader import (
+    in_sample,
+    load_bloomberg,
+    load_settings,
+    parse_sheet,
+    to_number,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
 
 SPECS = {
     "spot": {"sheet": "BBG", "ticker": "MXN Curncy", "unit": "level"},
@@ -75,3 +84,13 @@ def test_every_configured_series_has_a_valid_lag_rule(pytestconfig) -> None:
     rules = settings["availability"]
     for spec in [*settings["series"].values(), *settings["web_series"].values()]:
         assert spec["availability"] in rules
+
+
+def test_in_sample_never_returns_the_locked_half() -> None:
+    settings = load_settings(ROOT / "config/settings.yaml")
+    sample = settings["sample"]
+    weeks = pd.date_range(sample["start"], sample["oos_end"], freq="W-FRI")
+    first = in_sample(pd.DataFrame(index=weeks), settings)
+    assert first.index[-1] == pd.Timestamp(sample["in_sample_end"])
+    assert first.index[-1] + pd.Timedelta(days=7) == pd.Timestamp(sample["oos_start"])
+    assert len(first) == len(weeks) - len(first)

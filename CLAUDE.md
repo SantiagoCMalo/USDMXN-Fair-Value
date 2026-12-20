@@ -13,7 +13,9 @@ benchmark.
 - Fair value uses an expanding window anchored at 2004-01-01.
 - Use Newey-West (HAC) standard errors for any regression on overlapping
   returns.
-- Never tune parameters on the holdout period (2023-01-01 onward).
+- The sample is split into two equal halves. Make every choice on the first
+  (2004-01-02 to 2015-06-05). Never estimate, tune or print results on the
+  second (2015-06-12 to 2026-11-13) before the single final run.
 
 ## Data conventions
 - Bloomberg rates arrive as whole numbers (6.50): divide by 100.

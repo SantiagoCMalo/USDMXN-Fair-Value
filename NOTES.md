@@ -184,3 +184,75 @@ values are needed.
 - `expanding_fair_value` refuses spot, PPP in MXN and raw forward points.
 - First fair value after 156 weeks of data.
 
+
+## 2026-12-20 — Equal split and test protocol (written before any result)
+
+### Split
+
+Two halves of 597 weeks: first 2004-01-02 to 2015-06-05, second 2015-06-12 to
+2026-11-13. This replaces 2004-2017 / 2018-2022 / 2023+. The second half is
+opened once, after every choice is fixed.
+
+It is not fully unseen: `FFV.R` was fitted through November 2026, and the
+2026-12-19 entry fitted the models through 2022 (coefficients and gaps, no
+returns). `ffv` and `ffv_adj` have too little history for the first half, so
+`core` is the main test and they are a secondary comparison.
+
+### Go/no-go protocol for `core`, weekly, first half
+
+Go requires all three; anything else is a no-go:
+
+1. Engle-Granger: p < 0.05, constant, AIC lags up to 12, MacKinnon critical
+   values for residuals.
+2. Johansen: trace test finds at least one relationship at 5%, unrestricted
+   constant, same AIC rule for lags.
+3. Error correction: coefficient on last week's gap negative, two-sided
+   Newey-West p < 0.05 (12 lags), with lagged changes of spot and drivers.
+
+Reported but not part of the rule: ADF and KPSS per series, results at fixed
+lags of 1, 2, 4, 8 and 12, error correction on the expanding-window gap, and
+Bai-Perron break dates.
+
+## 2026-12-20 — Gate result for `core`: NO-GO
+
+`scripts/run_gate.py`, 597 weeks, 2004-01-02 to 2015-06-05. No returns computed;
+strategy variant count stays at 0. Cointegration specifications tried: 1.
+
+| Test | Result | Rule |
+|---|---|---|
+| Engle-Granger | stat -3.95, p 0.147 | fail |
+| Johansen trace (11 VAR lags) | 67.0 vs 69.8 critical, rank 0 | fail |
+| Error correction (8 lags) | -0.056 per week, t -3.78, half-life 12 weeks | pass |
+
+### Detail
+
+- **Unit roots.** All five series have a unit root in levels around a constant
+  and are stationary in changes (ADF and KPSS agree; Brent level ADF p 0.097).
+  Around a trend, the CPI ratio is ambiguous: ADF and KPSS both reject.
+- **Long-run coefficients.** CPI ratio 1.63, rate differential 1.17, Brent
+  -0.094, DXY -0.025. DXY is close to zero with the wrong sign.
+- **Fixed lags 1, 2, 4, 8, 12.** Engle-Granger p between 0.075 and 0.261, never
+  below 0.05. Johansen finds a relationship only with 1 lag. Error correction is
+  negative and significant at every lag, half-life 12 to 22 weeks.
+- **Expanding gap from 2007 (what could be traded).** -0.032 per week, p 0.053,
+  half-life 21 weeks: weaker than with coefficients that saw the whole half.
+- **Breaks.** The BIC picks the maximum of five, an upper bound because the gap
+  is persistent. With one break it is 2008-10-10. With three: 2008-10, 2011-09,
+  2013-08.
+- **Expanding DXY coefficient** changes sign 4 times, rate differential 2, CPI
+  ratio 1, Brent 0.
+
+### Reading
+
+- The error-correction p-value assumes cointegration exists. The
+  other two tests do not show that, so the usual p-value is too generous. Do not use this pass on
+  its own as evidence.
+- **The gate has low power** (`scripts/gate_power.py`, 400 simulated samples).
+  With a true speed of -0.031, -0.040 and -0.056 a week, Engle-Granger detects
+  the link in 28%, 43% and 74% of samples and Johansen in 13%, 17% and 31%. The
+  result is "not shown", not "shown to be absent". This was found after the
+  result, so the rule is not relaxed.
+
+### Decision
+
+No backtest of `core` as specified. Next model to be agreed before it is tested.

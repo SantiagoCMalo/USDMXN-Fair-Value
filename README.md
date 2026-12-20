@@ -3,8 +3,9 @@
 Does the deviation of USDMXN from its macro fair value predict 1–3 month total
 returns (spot + carry), after costs, better than simply holding MXN carry?
 
-**Status:** data pipeline and fair value models. Not yet tested for
-cointegration; no backtest yet.
+**Status:** data pipeline and fair value models. The main model did not pass the
+cointegration gate on the first half of the sample (see `NOTES.md`); no backtest
+yet.
 
 ## Setup
 
@@ -19,7 +20,9 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
     uv run python scripts/build_interim.py    # writes data/interim/*.parquet
     uv run python scripts/validate_sources.py # web series vs. Bloomberg
     uv run python scripts/build_panel.py      # point-in-time data/processed/*.parquet
-    uv run python scripts/build_fair_value.py # expanding-window models, to 2022
+    uv run python scripts/build_fair_value.py # expanding-window models, first half
+    uv run python scripts/run_gate.py         # unit roots and cointegration, go/no-go
+    uv run python scripts/gate_power.py       # how often the gate detects a true link
     uv run python scripts/compare_ppp.py      # old PPP vs. CPI-only PPP
 
  Clone to a Mac-native (APFS) disk, not an exFAT external drive:

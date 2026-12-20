@@ -1,7 +1,9 @@
 """Measure how much of FFV.R's fit came from the spot inside its PPP column.
 
-Repeats the first regression of FFV.R on daily data before the holdout, on the
-full sample as in R, changing only the PPP column.
+Repeats the first regression of FFV.R on daily data, on the full sample as in R,
+changing only the PPP column. The dates are fixed at those of the audit logged on
+2026-12-19, which predates the equal split. It is a check of the old workbook and
+must not be used to choose a model.
 """
 
 from pathlib import Path
@@ -10,10 +12,9 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from usdmxn.data_loader import load_settings
-
 ROOT = Path(__file__).resolve().parents[1]
 OTHERS = ["wti_fut", "brent_fut", "ird_1y", "spx", "mexbol"]
+AUDIT_END = pd.Timestamp("2022-12-30")
 
 
 def workbook_ppp(bloomberg: pd.DataFrame) -> pd.Series:
@@ -25,12 +26,10 @@ def workbook_ppp(bloomberg: pd.DataFrame) -> pd.Series:
 
 def main() -> None:
     """Print fit, PPP coefficient and gap size for each PPP version."""
-    settings = load_settings(ROOT / "config/settings.yaml")
     bloomberg = pd.read_parquet(ROOT / "data/interim/bloomberg_daily.parquet")
     panel = pd.read_parquet(ROOT / "data/processed/panel_daily.parquet")
     panel["workbook_ppp"] = workbook_ppp(bloomberg)
-    end = pd.Timestamp(settings["sample"]["holdout_start"])
-    panel = panel[panel.index < end].dropna(subset=[*OTHERS, "ppp"])
+    panel = panel[panel.index <= AUDIT_END].dropna(subset=[*OTHERS, "ppp"])
 
     print(f"{len(panel)} days, {panel.index[0].date()} to {panel.index[-1].date()}")
     for label, ppp in {

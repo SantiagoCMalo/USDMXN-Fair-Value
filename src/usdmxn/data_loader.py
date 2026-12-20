@@ -28,6 +28,11 @@ def load_settings(path: Path) -> dict[str, Any]:
         return yaml.safe_load(handle)
 
 
+def in_sample(panel: pd.DataFrame, settings: Mapping[str, Any]) -> pd.DataFrame:
+    """Return the first half of the sample; the second half stays locked."""
+    return panel[panel.index <= pd.Timestamp(settings["sample"]["in_sample_end"])]
+
+
 def to_number(value: object) -> float:
     """Convert one cell to float; blanks and Bloomberg ``#N/A`` become NaN.
 
