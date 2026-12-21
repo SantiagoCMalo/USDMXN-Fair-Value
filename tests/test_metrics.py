@@ -4,7 +4,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from usdmxn.metrics import max_drawdown, probabilistic_sharpe, sharpe, sortino, summary
+from usdmxn.metrics import (
+    deflated_sharpe,
+    max_drawdown,
+    probabilistic_sharpe,
+    sharpe,
+    sortino,
+    summary,
+)
 
 
 def test_sharpe_and_sortino_scale_with_the_year() -> None:
@@ -37,3 +44,13 @@ def test_summary_counts_only_days_in_the_market() -> None:
     assert out["hit"] == 0.5
     assert out["in_market"] == 0.5
     assert out["turnover"] == pytest.approx(2 / 4 * 252)
+
+
+def test_deflated_sharpe_is_stricter_with_more_dispersed_trials() -> None:
+    rng = np.random.default_rng(1)
+    returns = pd.Series(rng.normal(0.0008, 0.01, 2500))
+    own = returns.mean() / returns.std()
+    assert deflated_sharpe(returns, [own]) == probabilistic_sharpe(returns)
+    close = deflated_sharpe(returns, [own, own * 0.99])
+    spread = deflated_sharpe(returns, [own, -own])
+    assert spread < close <= probabilistic_sharpe(returns)

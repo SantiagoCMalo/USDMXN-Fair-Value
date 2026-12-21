@@ -2,6 +2,8 @@
 probabilistic Sharpe ratio. Returns are daily log returns.
 """
 
+from collections.abc import Sequence
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -61,3 +63,21 @@ def summary(result: pd.DataFrame, carry: pd.Series) -> dict[str, float]:
         "corr_carry": float(net.corr(carry)),
         "psr": probabilistic_sharpe(net),
     }
+
+
+def deflated_sharpe(returns: pd.Series, trial_sharpes: Sequence[float]) -> float:
+    """Probabilistic Sharpe against the best Sharpe expected from luck alone.
+
+    Bailey and Lopez de Prado (2014). ``trial_sharpes`` are the daily Sharpe
+    ratios of every strategy tried, this one included.
+    """
+    trials = np.asarray(trial_sharpes, dtype=float)
+    n = len(trials)
+    if n < 2:
+        return probabilistic_sharpe(returns)
+    euler = 0.5772156649
+    expected_max = np.sqrt(trials.var(ddof=1)) * (
+        (1 - euler) * stats.norm.ppf(1 - 1 / n)
+        + euler * stats.norm.ppf(1 - 1 / (n * np.e))
+    )
+    return probabilistic_sharpe(returns, benchmark=float(expected_max))

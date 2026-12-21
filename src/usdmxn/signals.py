@@ -95,10 +95,7 @@ def technical_vote(
 
 def episodes(active: pd.Series, gap_days: int) -> int:
     """Number of separate runs of True, merging runs fewer than ``gap_days`` apart."""
-    on = np.flatnonzero(active.fillna(False).to_numpy(bool))
-    if len(on) == 0:
-        return 0
-    return int(1 + (np.diff(on) > gap_days).sum())
+    return len(episode_starts(active, gap_days))
 
 
 def combined_votes(
@@ -128,3 +125,22 @@ def combined_votes(
             ),
         }
     )
+
+
+def held_signal(signal: pd.Series, hold_days: int) -> pd.Series:
+    """Hold each day's signal for ``hold_days`` days, in equal daily slices.
+
+    The position is the average of the last ``hold_days`` signals: every day
+    opens a new slice of 1 / ``hold_days`` and closes the oldest. Missing until
+    a full set of slices exists.
+    """
+    return signal.rolling(hold_days, min_periods=hold_days).mean()
+
+
+def episode_starts(active: pd.Series, gap_days: int) -> pd.DatetimeIndex:
+    """First day of each run of True, merging runs fewer than ``gap_days`` apart."""
+    on = np.flatnonzero(active.fillna(False).to_numpy(bool))
+    if len(on) == 0:
+        return pd.DatetimeIndex([])
+    first = np.concatenate([[True], np.diff(on) > gap_days])
+    return pd.DatetimeIndex(active.index[on[first]])

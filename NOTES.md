@@ -3,7 +3,7 @@
 One entry per thing tried: date, what, result, decision. The number of variants
 logged here feeds the deflated Sharpe ratio.
 
-**Strategy variants tried so far: 1**
+**Strategy variants tried so far: 1 tested, 1 more defined for the final run only (2)**
 
 ## 2026-12-19 — Scaffold and audit of the source workbook
 
@@ -512,3 +512,39 @@ biased; only the second half could test it.
   the worst.
 - Carry lost money in the first half (Sharpe -0.13), so beating it is a low bar
   that variant 1 still missed.
+
+## 2026-12-20 — Variant 2 and the final-run protocol (written before the second half)
+
+**Variant 2.** Same three votes and score as variant 1. Each day's score / 3 is
+held for 63 business days (3 months) in equal daily slices, so the position is
+the average of the last 63 scores, times the same volatility scale (10%, 63
+days, cap 3x). Same costs, lag and roll as variant 1. The idea came from the
+first-half backtest (value votes pay after they switch off), so variant 2 is
+**never run on the first half**: its first-half result would be biased.
+
+**Final run, second half (2015-06-12 to 2026-11-13), opened once.**
+Every model keeps re-estimating quarterly with past data only; no setting
+changes. Run:
+
+1. Core return prediction: same regression and cutoffs as on the first half
+   (3.95 at 3 months).
+2. Variant 1 and variant 2 backtests, with the benchmarks.
+
+Success rule for each variant, as fixed for variant 1: Sharpe at 6 bp above
+volatility-targeted carry and Sharpe at 9 bp above zero. Two strategies were
+tried, so the deflated Sharpe ratio is reported with N = 2.
+
+**Secondary measure, fixed before the final run: episode hit rate.** For the
+score (same for both variants): episodes of buy (score above 0) and sell (below
+0), and strong buy and strong sell (±3) separately, merged across gaps of 5 days
+or fewer. A hit is a 3-month return (spot plus carry, entered the next day) in
+the signal's direction, from the first day of each episode. Buy hits are compared
+with the share of all second-half days on which holding MXN for 3 months paid
+off; sell hits with the share on which it lost. For information only: it cannot
+decide success.
+
+Also reported, not part of any rule: Sharpe in 2015-2019 and 2020-2026.
+
+Mechanics: signals are computed on the whole history, so variant 2's position on
+the first day includes scores from the last 63 days of the first half. Only P&L
+from 2015-06-12 counts, and the position held on that day pays no entry cost.

@@ -119,6 +119,11 @@ combined:
   main_horizon_months: 3
   episode_gap_days: 5          # a signal after 5 quiet days starts a new episode
 
+# Strategy variant 2: the same score, each day's signal held for 3 months.
+# Defined after the first-half backtest, so it is never run on the first half.
+variant_2:
+  hold_days: 63
+
 signal:
   zscore_windows_weeks: [26, 52, 104]
   position_cap: 2.0

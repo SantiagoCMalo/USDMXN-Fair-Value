@@ -7,8 +7,10 @@ import pytest
 from usdmxn.signals import (
     combined_votes,
     daily_fair_value,
+    episode_starts,
     episodes,
     expanding_z,
+    held_signal,
     macd_turn,
     technical_vote,
     wilder_rsi,
@@ -124,3 +126,24 @@ def test_combined_votes_have_three_columns_and_valid_values() -> None:
     assert set(votes.stack().dropna().unique()) <= {-1.0, 0.0, 1.0}
     # Spot minus a constant gives the same z for PPP and core.
     pd.testing.assert_series_equal(votes["ppp"], votes["core"], check_names=False)
+
+
+def test_held_signal_keeps_each_signal_for_the_holding_period() -> None:
+    signal = pd.Series(0.0, index=range(20))
+    signal.iloc[10] = 1.0
+    held = held_signal(signal, 5)
+    assert held.iloc[:4].isna().all()
+    assert held.iloc[4:10].eq(0).all()  # nothing before the signal
+    assert held.iloc[10:15].tolist() == pytest.approx([0.2] * 5)
+    assert held.iloc[15:].eq(0).all()
+
+
+def test_held_signal_of_a_constant_is_the_constant() -> None:
+    assert held_signal(pd.Series(-1.0, index=range(10)), 3).iloc[2:].eq(-1).all()
+
+
+def test_episode_starts_are_the_first_day_of_each_run() -> None:
+    days = pd.bdate_range("2010-01-04", periods=13)
+    active = pd.Series([1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1], index=days, dtype=bool)
+    assert list(episode_starts(active, 5)) == [days[0], days[12]]
+    assert episode_starts(pd.Series(False, index=days), 5).empty
