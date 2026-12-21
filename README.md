@@ -27,6 +27,7 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
     uv run python scripts/run_gregory_hansen.py   # cointegration with one break
     uv run python scripts/prediction_power.py   # cutoff and power, simulated
     uv run python scripts/run_prediction.py     # does the gap predict returns
+    uv run python scripts/run_combined.py       # value + technical votes, hit rates
     uv run python scripts/compare_ppp.py      # old PPP vs. CPI-only PPP
 
  Clone to a Mac-native (APFS) disk, not an exFAT external drive:

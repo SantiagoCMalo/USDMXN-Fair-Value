@@ -105,6 +105,20 @@ prediction:
   critical_t: {1: 3.06, 2: 3.54, 3: 3.95}   # 97.5th percentile, nothing predictable
   crisis: {start: 2008-09-01, end: 2009-03-31}   # robustness: signals left out
 
+# Strategy variant 1: value plus the workbook's technical vote, first half only.
+# Votes are +1 (buy MXN), 0 or -1; the score is their sum.
+combined:
+  spec: core
+  z_threshold: 1.0             # vs. mean and sd of all earlier days
+  z_min_days: 252
+  ma_days: 200
+  rsi_days: 14
+  rsi_bounds: [30, 70]
+  macd: [12, 26, 9]
+  horizons_months: [1, 2, 3]
+  main_horizon_months: 3
+  episode_gap_days: 5          # a signal after 5 quiet days starts a new episode
+
 signal:
   zscore_windows_weeks: [26, 52, 104]
   position_cap: 2.0

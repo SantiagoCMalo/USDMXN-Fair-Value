@@ -3,7 +3,7 @@
 One entry per thing tried: date, what, result, decision. The number of variants
 logged here feeds the deflated Sharpe ratio.
 
-**Strategy variants tried so far: 0**
+**Strategy variants tried so far: 1**
 
 ## 2026-12-19 — Scaffold and audit of the source workbook
 
@@ -363,3 +363,78 @@ between 0.86 and 2.27, using ordinary standard errors.
 ### Decision
 
 The gap of `core` does not predict MXN returns beyond carry in the first half.
+
+## 2026-12-20 — Combined signal protocol (written before the result)
+
+**Strategy variant 1.** A second hypothesis, value plus the workbook's technical
+vote, not a fix for `core`. Daily, first half only: signals from 2004 on, every
+trade closed by 2015-06-05. Each vote is +1 (buy MXN), 0 or -1. A signal at a day's
+close is traded at the next close.
+
+1. **PPP vote.** z of log(spot / CPI-only PPP) against the mean and sd of all
+   earlier days (at least 252). Above +1: MXN cheap, +1. Below -1: -1.
+2. **Core vote.** Same z for log spot minus the `core` fair value. Each day uses
+   the coefficients from the last quarterly fit before it.
+3. **Technical vote.** The workbook's rule, in MXN terms, with two repairs:
+   - USDMXN above its 200-day average and (RSI above 70 or a MACD turn): +1.
+   - USDMXN below it and (RSI below 30 or a MACD turn): -1.
+   - RSI: Wilder, 14 days, as in `BBG!BX:CC`. MACD 12/26/9.
+   - MACD turn: yesterday's histogram above the day before and above today, with
+     the same sign on all three days. The workbook used tomorrow's value (column
+     NA); here the turn is only known a day later.
+   This vote is contrarian, not trend-following: it buys MXN when USDMXN is in an
+   uptrend but stretched.
+
+Score = sum of votes. Strong: all three agree (±3). Weak: ±1 or ±2.
+
+1 SD was chosen to get more signals, before seeing any. The workbook used the
+full-sample mean and sd; here only earlier days count.
+
+**Reported:** days and episodes for each vote and score, then hit rate (share of
+signals whose 1, 2 or 3-month return, spot plus carry, has the signal's sign) and
+the average return in the signal's direction. Main horizon: 3 months. Compared
+with the share of all days on which holding MXN paid off.
+
+**Limits.** Daily signals overlap heavily, so episodes, not days, are the real
+sample. No pass or fail cutoff is set: this is a description that decides
+whether a backtest of this variant is worth running, not a test.
+
+## 2026-12-20 — Combined signal result (variant 1)
+
+`scripts/run_combined.py`. All three votes exist from 2007-12-18: 1,949 days to
+2015-06-05. Over 3 months, holding MXN paid off on 57% of those days (average
+-0.26%), so a sell signal is right by chance on 43%.
+
+| 3-month signal | Days | Episodes | Hit rate | Chance | Average, signal direction |
+|---|---|---|---|---|---|
+| PPP buy MXN | 484 | 7 | 65% | 57% | +2.4% |
+| PPP sell MXN | 236 | 4 | 52% | 43% | +4.2% |
+| Core buy | 230 | 5 | 62% | 57% | +2.5% |
+| Core sell | 382 | 13 | 52% | 43% | +1.9% |
+| Technical buy | 194 | 62 | 43% | 57% | -1.4% |
+| Technical sell | 176 | 91 | 47% | 43% | +1.5% |
+| Strong buy (+3) | 51 | 15 | 67% | 57% | +3.6% |
+| Strong sell (-3) | 37 | 16 | 62% | 43% | +7.0% |
+| Weak (±1, ±2) | 1,001 | | 42-63% | | +0.4% to +3.2% |
+
+Days and hit rates for 1 and 2 months are in the script output; the pattern is
+the same, weaker.
+
+### Reading
+
+- **Few independent bets.** The PPP vote has 7 buy and 4 sell episodes in 7.5
+  years. The 31 strong episodes fall in about six clusters: late 2008 to early
+  2009, autumn 2011 and May 2012 (buy); first half of 2008, April-May 2011 and
+  April 2013 (sell).
+- **Strong sell depends on 2008.** Its +7.0% average comes mostly from two days,
+  2008-07-18 and 2008-08-18 (+25% and +27%, the Lehman crash). The six earlier
+  2008 sell episodes lost 2-7%.
+- **Strong buy started badly.** The four episodes from October to December 2008
+  lost 6-10% before the 2009 ones gained 5-15%.
+- **The technical vote alone is worse than chance on buys** (43% vs 57%, average
+  -1.4%). It is the only vote with many episodes, so it is the best measured.
+- No significance test was run: with about six clusters, none would be reliable.
+
+### Decision
+
+Not decided yet. Discuss with the user before any backtest of this variant.
