@@ -29,7 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "paper/figures"
 # User conventions: fair value steel blue, +SD green, -SD red.
 FAIR, PLUS, MINUS = "steelblue", "#008a17", "#ec4647"
-SPOT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
+# Spot and titles in black; no gridlines.
+SPOT, MUTED = "black", "#666666"
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # validated slots 1-4
 TECH_WINDOW = ("2019-07-01", "2021-06-30")
 
@@ -45,9 +46,8 @@ plt.rcParams.update(
         "axes.labelcolor": SPOT,
         "xtick.color": MUTED,
         "ytick.color": MUTED,
-        "axes.grid": True,
-        "grid.color": GRID,
-        "grid.linewidth": 0.6,
+        "axes.grid": False,
+        "axes.titlecolor": "black",
         "lines.linewidth": 1.2,
         "legend.frameon": False,
         "savefig.bbox": "tight",
@@ -264,7 +264,9 @@ def main() -> None:
         ax.axhline(0, color=MUTED, linewidth=0.6)
         ax.set_title(title)
         split_line(ax, split, label=False)
-    fig.suptitle("Core model coefficients, re-estimated each quarter", fontsize=10)
+    fig.suptitle(
+        "Core model coefficients, re-estimated each quarter", fontsize=10, color="black"
+    )
     save(fig, "coefficients")
 
     # 7. Cumulative net returns at 6 bp

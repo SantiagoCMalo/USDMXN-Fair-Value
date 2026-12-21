@@ -680,3 +680,12 @@ contribution came from spot.
 - `scripts/run_combined.py` now prints the "while on vs 3 months after" table,
   which was computed outside the repository before.
 - Every decimal number in `paper/main.tex` traced to a script output or this log.
+
+## 2026-12-20 — Paper revision (text and figures only)
+
+No result, rule or variant changed. Added citations and literature context,
+merged the two backtest tables, moved test formulas and the power table to an
+appendix, shortened the abstract, restyled the figures. Corrected one sentence
+in the paper and summary: after 2008 only the rate differential clearly changes
+sign (the CPI ratio goes to about zero); Brent and DXY keep their signs and DXY
+becomes the main driver. The old text said the other drivers change sign.
