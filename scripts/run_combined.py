@@ -8,13 +8,7 @@ import pandas as pd
 from usdmxn.backtest import forward_mxn_returns
 from usdmxn.data_loader import in_sample, load_settings
 from usdmxn.fair_value import expanding_fair_value
-from usdmxn.signals import (
-    daily_fair_value,
-    episodes,
-    expanding_z,
-    technical_vote,
-    z_vote,
-)
+from usdmxn.signals import combined_votes, episodes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,29 +24,7 @@ def main() -> None:
     daily = daily.dropna(subset=["usdmxn"])
     fit = expanding_fair_value(weekly, names, settings["fair_value"]["min_train_weeks"])
 
-    threshold, min_days = config["z_threshold"], config["z_min_days"]
-    votes = pd.DataFrame(
-        {
-            "ppp": z_vote(
-                expanding_z(daily["log_spot"] - np.log(daily["ppp"]), min_days),
-                threshold,
-            ),
-            "core": z_vote(
-                expanding_z(
-                    daily["log_spot"] - daily_fair_value(daily, fit.coefficients),
-                    min_days,
-                ),
-                threshold,
-            ),
-            "technical": technical_vote(
-                daily["usdmxn"],
-                config["ma_days"],
-                config["rsi_days"],
-                config["rsi_bounds"],
-                config["macd"],
-            ),
-        }
-    )
+    votes = combined_votes(daily, fit.coefficients, config)
     for name, vote in votes.items():
         print(f"{name:9} votes from {vote.first_valid_index().date()}")
     votes = votes.dropna()

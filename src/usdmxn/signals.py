@@ -3,7 +3,8 @@
 Votes are +1 (buy MXN), 0 or -1. Every value uses data up to that day's close.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -98,3 +99,32 @@ def episodes(active: pd.Series, gap_days: int) -> int:
     if len(on) == 0:
         return 0
     return int(1 + (np.diff(on) > gap_days).sum())
+
+
+def combined_votes(
+    daily: pd.DataFrame, coefficients: pd.DataFrame, config: Mapping[str, Any]
+) -> pd.DataFrame:
+    """PPP, core and technical votes of variant 1, missing until each exists.
+
+    Args:
+        daily: point-in-time daily table with ``log_spot``, ``ppp``, ``usdmxn``
+            and the drivers of the fair value.
+        coefficients: quarterly fits from ``expanding_fair_value``.
+        config: the ``combined`` block of the settings.
+    """
+    threshold, min_days = config["z_threshold"], config["z_min_days"]
+    ppp_gap = daily["log_spot"] - np.log(daily["ppp"])
+    core_gap = daily["log_spot"] - daily_fair_value(daily, coefficients)
+    return pd.DataFrame(
+        {
+            "ppp": z_vote(expanding_z(ppp_gap, min_days), threshold),
+            "core": z_vote(expanding_z(core_gap, min_days), threshold),
+            "technical": technical_vote(
+                daily["usdmxn"],
+                config["ma_days"],
+                config["rsi_days"],
+                config["rsi_bounds"],
+                config["macd"],
+            ),
+        }
+    )

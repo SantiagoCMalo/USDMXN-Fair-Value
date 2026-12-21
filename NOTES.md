@@ -438,3 +438,77 @@ the same, weaker.
 ### Decision
 
 Not decided yet. Discuss with the user before any backtest of this variant.
+
+## 2026-12-20 — Backtest protocol for variant 1 (written before the result)
+
+First half only. Daily, from 2007-12-18 (all three votes exist) to 2015-06-05.
+
+- **Return of holding MXN:** minus the daily log change in USDMXN, plus the
+  1-month forward carry accrued over the calendar days since the last close.
+- **Position:** score / 3 (from -1 to +1), times 10% / realised volatility of
+  that return over the last 63 days, capped at 3 times. Decided at the close of
+  day t, traded at the close of t+1.
+- **Costs:** 3 bp one way on every change in position, and on the position held
+  at each monthly roll (spread evenly, 1/21 a day). Run at 3, 6 and 9 bp. The
+  3 bp is an assumption: the workbook has no bid-ask history.
+- **Benchmarks, same days and costs:** always long MXN (no scaling), long MXN
+  volatility-targeted to 10%, and 12-week momentum (sign of the last 60 days'
+  MXN return, volatility-targeted). Each vote alone is reported as a breakdown.
+- **Metrics:** annual return and volatility, Sharpe, Sortino, maximum drawdown,
+  share of positive days in the market, annual turnover, time in the market,
+  correlation with always-long carry, 2008-2009 and 2010-2015 separately, and
+  the probabilistic Sharpe ratio. Strategies tried: 1, so the deflated Sharpe is
+  the probabilistic one.
+- No VIX filter: it is not part of variant 1 and adding it would be variant 2.
+
+**Rule for the final run on the second half, fixed now:** variant 1 succeeds
+only if its Sharpe at 6 bp is above that of volatility-targeted carry, and its
+Sharpe at 9 bp is above zero. The same comparison is reported for the first
+half, but it does not decide whether the second half is opened.
+
+## 2026-12-20 — Backtest result for variant 1, first half
+
+`scripts/run_backtest.py`, decisions 2007-12-18 to 2015-06-05 (1,949 days).
+Strategies tried: still 1 (benchmarks and single votes are not candidates).
+
+| At 6 bp | Return/yr | Vol | Sharpe | Max drawdown | Turnover/yr | Corr. carry |
+|---|---|---|---|---|---|---|
+| Variant 1 | -3.4% | 5.2% | -0.64 | -23.8% | 31 | 0.40 |
+| Long MXN | -1.7% | 13.2% | -0.13 | -33.6% | 0 | 1.00 |
+| Long MXN, vol target | -1.4% | 10.9% | -0.13 | -28.9% | 3 | 0.90 |
+| Momentum 12 weeks | +4.9% | 10.9% | +0.45 | -22.1% | 29 | -0.16 |
+| PPP vote only | -1.5% | 7.0% | -0.22 | -20.9% | 6 | 0.46 |
+| Core vote only | -3.4% | 6.8% | -0.49 | -30.8% | 13 | 0.17 |
+| Technical vote only | -5.5% | 6.0% | -0.91 | -35.7% | 78 | 0.31 |
+
+Variant 1 Sharpe: -0.45 at 3 bp, -0.84 at 9 bp. 2008-2009: -1.14; 2010-2015:
+-0.37. Probabilistic Sharpe above zero: 3% at 6 bp. The first half does not meet
+the rule fixed for the second (-0.64 vs -0.13 at 6 bp; -0.84 at 9 bp).
+
+### Why the hit rates looked better
+
+Checked, not a bug: long MXN over the period is -7.3% (spot -37%, carry about
++4% a year), as the engine shows. The hit rates measured a fixed 3-month hold
+from each signal day; the backtest holds only while the signal is on. MXN
+return per year **while** each signal was on, against the 3-month return
+**after** the same days:
+
+| Signal | While on | 3 months after |
+|---|---|---|
+| Core buy | -25%/yr | +2.5% |
+| Score +2 | -29%/yr | +1.8% |
+| PPP sell | -5.7%/yr | +4.2% |
+| Strong buy (+3) | +56%/yr | +3.6% |
+
+The value votes switch on while the move against them continues, and the
+reversal comes after the vote has switched off. A fixed holding period would
+be a new variant chosen after seeing this, so its first-half result would be
+biased; only the second half could test it.
+
+### Other findings
+
+- 12-week momentum is the only positive strategy (Sharpe 0.45 at 6 bp, 1.18 in
+  2008-2009, 0.16 after). The workbook's technical vote bets the other way and is
+  the worst.
+- Carry lost money in the first half (Sharpe -0.13), so beating it is a low bar
+  that variant 1 still missed.

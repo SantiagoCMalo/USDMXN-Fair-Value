@@ -1,7 +1,7 @@
 """Backtest engine and returns from holding MXN against USD.
 
-Trades are entered the business day after the signal. The engine itself will be
-added in the backtest step.
+Trades are entered the business day after the signal. A position is a long
+MXN, short USD exposure as a share of capital; negative means short MXN.
 """
 
 import numpy as np
@@ -52,4 +52,54 @@ def forward_mxn_returns(
     out["spot_return"] = spot.loc[entry].to_numpy() - spot.loc[leave].to_numpy()
     out["carry_return"] = forward_carry(daily, months).loc[entry].to_numpy()
     out["total_return"] = out["spot_return"] + out["carry_return"]
+    return out
+
+
+def daily_mxn_returns(daily: pd.DataFrame) -> pd.Series:
+    """Daily log return of holding MXN against USD, spot plus carry.
+
+    Carry is the 1-month forward rate at the previous close, accrued over the
+    calendar days to this close.
+    """
+    spot = np.log(daily["usdmxn"])
+    carry = forward_carry(daily, 1).shift(1)
+    elapsed = daily.index.to_series().diff().dt.days
+    return (carry * elapsed / (365 / 12) - spot.diff()).rename("mxn_return")
+
+
+def volatility_scale(
+    returns: pd.Series, target: float, window: int, cap: float
+) -> pd.Series:
+    """Exposure that gives the target annual volatility, from recent volatility."""
+    realised = returns.rolling(window).std() * np.sqrt(252)
+    return (target / realised).clip(upper=cap)
+
+
+def run_backtest(
+    signal: pd.Series,
+    returns: pd.Series,
+    cost_bps: float,
+    roll_days: int,
+    lag: int = 1,
+) -> pd.DataFrame:
+    """Daily P&L of a position decided at each close and traded ``lag`` days later.
+
+    Args:
+        signal: target position decided at each close.
+        returns: daily MXN returns, on the same dates.
+        cost_bps: one-way cost per unit of notional traded.
+        roll_days: business days between forward rolls; the held position pays
+            the cost once per roll, spread evenly.
+        lag: business days between decision and trade.
+
+    Returns:
+        ``position`` held during each day, ``gross``, ``cost`` and ``net``.
+    """
+    executed = signal.shift(lag).fillna(0.0)  # position from this close on
+    held = executed.shift(1).fillna(0.0)
+    traded = executed.diff().fillna(executed).abs()
+    cost = cost_bps / 10_000 * (traded + executed.abs() / roll_days)
+    gross = held * returns.fillna(0.0)
+    out = pd.DataFrame({"position": held, "gross": gross, "cost": cost})
+    out["net"] = out["gross"] - out["cost"]
     return out

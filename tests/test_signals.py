@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from usdmxn.signals import (
+    combined_votes,
     daily_fair_value,
     episodes,
     expanding_z,
@@ -100,3 +101,26 @@ def test_episodes_merge_short_pauses() -> None:
     assert episodes(active, 5) == 2
     assert episodes(active, 1) == 3
     assert episodes(pd.Series([False, False]), 5) == 0
+
+
+def test_combined_votes_have_three_columns_and_valid_values() -> None:
+    spot = random_spot()
+    daily = pd.DataFrame(
+        {"usdmxn": spot, "log_spot": np.log(spot), "ppp": 12.0, "a": 1.0}, index=DAYS
+    )
+    fits = pd.DataFrame(
+        {"const": [2.4], "a": [0.1]}, index=[DAYS[0] - pd.Timedelta(days=1)]
+    )
+    config = {
+        "z_threshold": 1.0,
+        "z_min_days": 100,
+        "ma_days": 200,
+        "rsi_days": 14,
+        "rsi_bounds": [30, 70],
+        "macd": [12, 26, 9],
+    }
+    votes = combined_votes(daily, fits, config)
+    assert list(votes.columns) == ["ppp", "core", "technical"]
+    assert set(votes.stack().dropna().unique()) <= {-1.0, 0.0, 1.0}
+    # Spot minus a constant gives the same z for PPP and core.
+    pd.testing.assert_series_equal(votes["ppp"], votes["core"], check_names=False)

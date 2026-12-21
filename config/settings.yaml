@@ -127,6 +127,11 @@ signal:
 backtest:
   execution_lag_days: 1
   horizons_months: [1, 2, 3]
-  base_cost_bps: null          # decide before step 4
+  # One way, per unit of notional traded, and on held notional each monthly
+  # forward roll. Assumed, not measured: there is no bid-ask history.
+  base_cost_bps: 3
   cost_multiples: [1, 2, 3]
   momentum_benchmark_weeks: 12
+  vol_window_days: 63
+  max_leverage: 3.0
+  roll_days: 21
