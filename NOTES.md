@@ -3,7 +3,7 @@
 One entry per thing tried: date, what, result, decision. The number of variants
 logged here feeds the deflated Sharpe ratio.
 
-**Strategy variants tried so far: 1 tested, 1 more defined for the final run only (2)**
+**Strategy variants tried so far: 2 (final run done 2026-12-20; second half opened)**
 
 ## 2026-12-19 — Scaffold and audit of the source workbook
 
@@ -548,3 +548,60 @@ Also reported, not part of any rule: Sharpe in 2015-2019 and 2020-2026.
 Mechanics: signals are computed on the whole history, so variant 2's position on
 the first day includes scores from the last 63 days of the first half. Only P&L
 from 2015-06-12 counts, and the position held on that day pays no entry cost.
+
+## 2026-12-20 — FINAL RUN, second half: the answer is no
+
+`scripts/run_final.py`, run once after commit 2dbd67f fixed every rule.
+2015-06-12 to 2026-11-13, 2,981 days. The second half is now spent: nothing
+may be tuned on it and any new idea needs new data.
+
+### Core return prediction: fail
+
+| Horizon | Gap coefficient | t | Cutoff | Carry coefficient (t) |
+|---|---|---|---|---|
+| 1 month | +0.037 | 1.13 | 3.06 | +5.6 (2.60) |
+| 2 months | +0.079 | 1.28 | 3.54 | +5.4 (2.81) |
+| 3 months | +0.112 | 1.26 | 3.95 | +4.9 (2.75) |
+
+Right sign, half the first-half size, nowhere near significant. In this half
+carry, not the gap, predicted MXN returns.
+
+### Backtests: both variants fail the rule
+
+| At 6 bp | Return/yr | Vol | Sharpe | Max drawdown | Turnover/yr |
+|---|---|---|---|---|---|
+| Variant 1 | -2.1% | 4.9% | -0.42 | -22.4% | 26 |
+| Variant 2 | -0.4% | 4.2% | -0.10 | -14.3% | 1.5 |
+| Long MXN | +2.8% | 12.3% | +0.22 | -27.5% | 0 |
+| Long MXN, vol target | +0.8% | 10.7% | +0.08 | -29.5% | 3 |
+| Momentum 12 weeks | +1.4% | 10.7% | +0.13 | -25.1% | 26 |
+
+- Variant 1: -0.42 vs 0.08 for vol-targeted carry; -0.60 at 9 bp. FAIL.
+  Deflated Sharpe (N=2) 0.03.
+- Variant 2: -0.10 vs 0.08; -0.14 at 9 bp. FAIL. Deflated Sharpe 0.22. Holding
+  for 3 months cut the loss and turnover but did not make money.
+- Both lose at 3 bp too (-0.24 and -0.06).
+- By period at 6 bp: variant 1 -0.33 (2015-2019), -0.50 (2020-2026); variant 2
+  -0.15, -0.06; plain long MXN -0.02, +0.39.
+
+### Episode hit rate (secondary)
+
+Holding MXN for 3 months paid off on 65% of second-half days.
+
+| Signal | Episodes | Hit | Chance |
+|---|---|---|---|
+| Buy MXN | 27 | 59% | 65% |
+| Sell MXN | 21 | 43% | 35% |
+| Strong buy | 33 | 48% | 65% |
+| Strong sell | 0 | | 35% |
+
+Strong-buy episodes outnumber buy episodes because one long buy run can contain
+several separate strong runs. Buy signals were right less often than simply
+holding MXN; sell signals more often than chance, but on 21 episodes.
+
+### How out of sample this is
+
+None of the code here estimated anything or computed any return on the second
+half before this run. But `FFV.R` had been fitted through November 2026, the
+2026-12-19 audit fitted the models through 2022 (coefficients only), and
+everyone involved lived through 2015-2026. Disclose in the paper.

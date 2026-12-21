@@ -3,9 +3,9 @@
 Does the deviation of USDMXN from its macro fair value predict 1–3 month total
 returns (spot + carry), after costs, better than simply holding MXN carry?
 
-**Status:** data pipeline and fair value models. The main model did not pass the
-cointegration tests on the first half of the sample, with or without a break (see `NOTES.md`); no backtest
-yet.
+**Status:** tests finished, paper not yet written. On the second half of the sample (2015-2026), opened once,
+neither the fair value gap nor the combined value and technical signal beat MXN
+carry after costs. Details in `NOTES.md`.
 
 ## Setup
 
@@ -29,6 +29,7 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
     uv run python scripts/run_prediction.py     # does the gap predict returns
     uv run python scripts/run_combined.py       # value + technical votes, hit rates
     uv run python scripts/run_backtest.py       # variant 1 vs benchmarks
+    uv run python scripts/run_final.py          # the single run on the second half
     uv run python scripts/compare_ppp.py      # old PPP vs. CPI-only PPP
 
  Clone to a Mac-native (APFS) disk, not an exFAT external drive:
