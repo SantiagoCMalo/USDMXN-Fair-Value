@@ -12,6 +12,7 @@ import pandas as pd
 
 MONTHLY_RULES = {
     "release_date",
+    "release_or_after_10th",
     "end_of_following_month",
     "end_of_second_following_month",
 }
@@ -31,6 +32,7 @@ def visible_dates(
     reference: pd.DatetimeIndex,
     rule: str,
     releases: pd.DatetimeIndex | None = None,
+    release_map: pd.Series | None = None,
 ) -> pd.DatetimeIndex:
     """Return the first date on which each observation could be used.
 
@@ -39,6 +41,9 @@ def visible_dates(
             Tuesdays for CFTC).
         rule: an availability rule from the settings file.
         releases: actual release dates; required by ``release_date``.
+        release_map: release date by reference month-end, used by
+            ``release_or_after_10th``. Months not in it count as public on the
+            first business day after the 10th of the following month.
 
     Returns:
         One date per observation; NaT if it had not been released yet.
@@ -55,6 +60,17 @@ def visible_dates(
         return reference + pd.offsets.MonthEnd(1)
     if rule == "end_of_second_following_month":
         return reference + pd.offsets.MonthEnd(2)
+    if rule == "release_or_after_10th":
+        fallback = pd.DatetimeIndex(
+            [
+                pd.offsets.BDay(0).rollforward(d + pd.Timedelta(days=11))
+                for d in reference
+            ]
+        )
+        if release_map is None:
+            return fallback
+        known = pd.DatetimeIndex(release_map.reindex(reference).to_numpy())
+        return pd.DatetimeIndex(np.where(known.isna(), fallback, known))
     if rule == "release_date":
         if releases is None:
             raise ValueError("The release_date rule needs actual release dates")
@@ -121,8 +137,12 @@ def build_daily_panel(
     cpi_monthly: pd.DataFrame,
     us_cpi_releases: pd.DatetimeIndex,
     settings: Mapping[str, Any],
+    mx_cpi_releases: pd.Series | None = None,
 ) -> pd.DataFrame:
-    """Combine every series into one daily table of what was known at each close."""
+    """Combine every series into one daily table of what was known at each close.
+
+    ``mx_cpi_releases`` gives INEGI's release date by reference month-end.
+    """
     rules = settings["availability"]
     max_carry = settings["point_in_time"]["max_carry_business_days"]
     specs = {**settings["series"], **settings["web_series"]}
@@ -141,7 +161,9 @@ def build_daily_panel(
             values = bloomberg[name]
         panel[name] = as_known(
             values,
-            visible_dates(pd.DatetimeIndex(values.index), rule, us_cpi_releases),
+            visible_dates(
+                pd.DatetimeIndex(values.index), rule, us_cpi_releases, mx_cpi_releases
+            ),
             pd.DatetimeIndex(bloomberg.index),
             max_carry if rule == "same_day_close" else None,
         )
@@ -150,6 +172,7 @@ def build_daily_panel(
             pd.DatetimeIndex(cpi_monthly.index),
             rules[specs[name]["availability"]],
             us_cpi_releases,
+            mx_cpi_releases,
         )
         for name in ("mx_cpi", "us_cpi")
     }

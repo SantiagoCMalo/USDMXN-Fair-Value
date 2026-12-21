@@ -4,10 +4,12 @@ import pandas as pd
 import pytest
 
 from usdmxn.web_data import (
+    inegi_release_url,
     parse_alfred_vintages,
     parse_bis_cpi,
     parse_cboe_vix,
     parse_eia_daily,
+    parse_inegi_release,
 )
 
 
@@ -56,3 +58,38 @@ def test_alfred_vintages_ignore_other_dates_on_the_page() -> None:
     )
     dates = parse_alfred_vintages(html)
     assert dates.tolist() == [pd.Timestamp("2004-01-15"), pd.Timestamp("2004-02-20")]
+
+
+INEGI_2021 = (
+    "COMUNICACIÓN SOCIAL COMUNICADO DE PRENSA NÚM. 204/21 8 DE ABRIL DE 2021 "
+    "PÁGINA 1/3 ÍNDICE NACIONAL DE PRECIOS AL CONSUMIDOR MARZO DE 2021"
+)
+INEGI_2026 = (
+    "BOLETÍN DE INDICADOR 684/26 ÍNDICE NACIONAL DE PRECIOS AL CONSUMIDOR (INPC) "
+    "9 de noviembre de 2026 Página 1/7 Próxima publicación mensual: 9 de diciembre "
+    "de 2026 Inflación general octubre"
+)
+
+
+def test_parse_inegi_release_both_layouts() -> None:
+    assert parse_inegi_release(INEGI_2021, 2021, 4) == (
+        pd.Timestamp("2021-03-31"),
+        pd.Timestamp("2021-04-08"),
+    )
+    # The next publication date further down must not be taken.
+    assert parse_inegi_release(INEGI_2026, 2026, 11)[1] == pd.Timestamp("2026-11-09")
+
+
+def test_parse_inegi_release_rejects_a_wrong_file() -> None:
+    with pytest.raises(ValueError, match="dated"):
+        parse_inegi_release(INEGI_2021, 2021, 5)
+    with pytest.raises(ValueError, match="Reference month"):
+        parse_inegi_release(INEGI_2021.replace("MARZO", "ENERO"), 2021, 4)
+    with pytest.raises(ValueError, match="No release date"):
+        parse_inegi_release("no date here", 2021, 4)
+
+
+def test_inegi_release_url_tries_both_folders() -> None:
+    urls = inegi_release_url(2025, 3)
+    assert [u.split("/")[-2] for u in urls] == ["inpc_2q", "inpc"]
+    assert urls[0].endswith("/2025/inpc_2q/inpc_2q2025_03.pdf")

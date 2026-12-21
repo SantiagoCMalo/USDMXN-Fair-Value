@@ -1,7 +1,7 @@
 """Parse free official data that fills gaps in the Bloomberg workbook.
 
-Sources: EIA (Brent spot), CBOE (VIX), BIS (Mexico and US CPI index levels) and
-ALFRED (US CPI release dates). Applies no publication lags: that is the job of
+Sources: EIA (Brent spot), CBOE (VIX), BIS (Mexico and US CPI index levels),
+ALFRED (US CPI release dates) and INEGI (Mexican CPI release dates). Applies no publication lags: that is the job of
 ``pit``.
 """
 
@@ -78,3 +78,59 @@ def parse_alfred_vintages(html: str) -> pd.DatetimeIndex:
     if not dates:
         raise ValueError("No vintage dates found: the ALFRED page may have changed")
     return pd.DatetimeIndex(sorted(set(dates)), name="vintage")
+
+
+SPANISH_MONTHS = [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+]
+_MONTH_NAMES = "|".join(SPANISH_MONTHS)
+_SPANISH_DATE = re.compile(rf"(\d{{1,2}}) de ({_MONTH_NAMES}) de (\d{{4}})")
+
+
+def inegi_release_url(year: int, month: int) -> list[str]:
+    """Possible addresses of INEGI's monthly CPI press release in a given month.
+
+    The folder was renamed in 2025; both are tried.
+    """
+    base = "https://www.inegi.org.mx/contenidos/saladeprensa/boletines"
+    name = f"inpc_2q{year}_{month:02d}.pdf"
+    return [f"{base}/{year}/{folder}/{name}" for folder in ("inpc_2q", "inpc")]
+
+
+def parse_inegi_release(
+    text: str, year: int, month: int
+) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """Reference month and publication date of an INEGI monthly CPI release.
+
+    Args:
+        text: text of the first page of the press release.
+        year, month: the month in which the release is filed.
+
+    Returns:
+        Last day of the reference month (the month before) and the release date.
+    """
+    low = " ".join(text.split()).lower()
+    found = _SPANISH_DATE.search(low)
+    if found is None:
+        raise ValueError(f"No release date in the {year}-{month:02d} press release")
+    day, name, release_year = found.groups()
+    release = pd.Timestamp(int(release_year), SPANISH_MONTHS.index(name) + 1, int(day))
+    if (release.year, release.month) != (year, month):
+        raise ValueError(
+            f"Release filed in {year}-{month:02d} is dated {release.date()}"
+        )
+    reference = (pd.Period(release, "M") - 1).to_timestamp(how="end").normalize()
+    if SPANISH_MONTHS[reference.month - 1] not in low:
+        raise ValueError(f"Reference month not named in the {release.date()} release")
+    return reference, release

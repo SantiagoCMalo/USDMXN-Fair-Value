@@ -173,3 +173,21 @@ def test_cpi_ratio_is_not_visible_if_one_country_is_unreleased() -> None:
         visible_dates(months, "release_date", RELEASES),
     )
     assert pd.isna(visible[0])
+
+
+def test_inegi_rule_uses_known_dates_and_waits_past_the_10th_otherwise() -> None:
+    months = pd.DatetimeIndex(["2010-01-31", "2010-04-30", "2021-03-31"])
+    known = pd.Series([pd.Timestamp("2021-04-08")], index=[pd.Timestamp("2021-03-31")])
+    visible = visible_dates(months, "release_or_after_10th", release_map=known)
+    # 11 February and 11 May 2010 are business days.
+    assert list(visible) == [
+        pd.Timestamp("2010-02-11"),
+        pd.Timestamp("2010-05-11"),
+        pd.Timestamp("2021-04-08"),
+    ]
+
+
+def test_inegi_fallback_skips_weekends() -> None:
+    # 11 September 2010 is a Saturday.
+    visible = visible_dates(pd.DatetimeIndex(["2010-08-31"]), "release_or_after_10th")
+    assert visible[0] == pd.Timestamp("2010-09-13")

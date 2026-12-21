@@ -11,6 +11,12 @@ from usdmxn.pit import build_daily_panel, to_weekly
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def mx_cpi_release_dates(path: Path) -> pd.Series:
+    """INEGI release date by reference month-end, from the saved table."""
+    table = pd.read_csv(path, parse_dates=["reference_month", "release"])
+    return table.set_index("reference_month")["release"]
+
+
 def main() -> None:
     """Apply the publication lags and print what is missing."""
     settings = load_settings(ROOT / "config/settings.yaml")
@@ -21,6 +27,7 @@ def main() -> None:
         pd.read_parquet(interim / "cpi_monthly.parquet"),
         pd.DatetimeIndex(pd.read_parquet(interim / "us_cpi_vintages.parquet").vintage),
         settings,
+        mx_cpi_release_dates(ROOT / "config/mx_cpi_release_dates.csv"),
     )
     daily = add_drivers(daily)
     base = settings["fair_value"]["ppp_base"]

@@ -17,6 +17,7 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
 `config/settings.yaml`, then run:
 
     uv run python scripts/fetch_web_data.py   # EIA, CBOE, BIS, ALFRED
+    uv run python scripts/fetch_inegi_releases.py # Mexican CPI release dates
     uv run python scripts/build_interim.py    # writes data/interim/*.parquet
     uv run python scripts/validate_sources.py # web series vs. Bloomberg
     uv run python scripts/build_panel.py      # point-in-time data/processed/*.parquet

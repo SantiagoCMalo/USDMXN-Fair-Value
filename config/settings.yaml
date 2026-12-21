@@ -48,7 +48,9 @@ web_series:
 # When each kind of series becomes visible to the model
 availability:
   market: same_day_close
-  mx_cpi: end_of_following_month        # no release dates yet (about day 9)
+  # INEGI release dates from December 2013 (config/mx_cpi_release_dates.csv);
+  # earlier months: first business day after the 10th of the following month.
+  mx_cpi: release_or_after_10th
   us_cpi: release_date                  # ALFRED vintage dates
   # Banxico publishes in the first days of the second month after the reference
   # month, so the end of the following month would be too early.

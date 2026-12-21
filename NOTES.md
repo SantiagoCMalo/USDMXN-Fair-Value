@@ -86,7 +86,7 @@ sources that need no API key. Still no models and no returns.
 
 ### Open
 
-- Mexican CPI release dates. Remittances and Mexbol before November 2014.
+- ~~Mexican CPI release dates~~ (done 2026-12-20). Remittances and Mexbol before November 2014.
 - Base transaction cost in `config/settings.yaml`.
 - How to fill holiday gaps in Brent and VIX (forward-fill in `pit.py`).
 
@@ -605,3 +605,46 @@ None of the code here estimated anything or computed any return on the second
 half before this run. But `FFV.R` had been fitted through November 2026, the
 2026-12-19 audit fitted the models through 2022 (coefficients only), and
 everyone involved lived through 2015-2026. Disclose in the paper.
+
+## 2026-12-20 — Correction: actual Mexican CPI release dates
+
+A data correction, not a new test: no setting, cutoff or rule changed, and no
+strategy was added. The second half had already been opened.
+
+**Before:** Mexican CPI counted as public at the end of the following month.
+**Now:** INEGI's actual release dates for December 2013 to November 2026 (156
+months, `config/mx_cpi_release_dates.csv`, built by
+`scripts/fetch_inegi_releases.py` from INEGI's monthly press releases). Earlier
+months, which are not online: first business day after the 10th of the following
+month, later than every known release (days 5 to 9). The dates match INEGI's
+release calendars in all 54 months covered by both (2016-2020). There was never
+any look-ahead: the old rule was 19 to 22 days late.
+
+Only `mx_cpi`, `mx_cpi_yoy`, `log_cpi_ratio` and the PPP level changed. PPP moved
+on every day because its scaling constant moved; z-scores are unaffected by that.
+The prediction cutoffs (3.06, 3.54, 3.95) were kept as fixed, not re-simulated.
+
+| Result | Before | After |
+|---|---|---|
+| Engle-Granger p | 0.147 | 0.200 |
+| Johansen trace (critical 69.8) | 67.0 | 67.2 |
+| Error correction, full first-half fit | -0.056, t -3.78, 8 lags | -0.035, t -2.35, 1 lag |
+| Error correction, expanding gap | -0.032, p 0.053 | -0.012, p 0.41 |
+| Gregory-Hansen ADF* (cutoff -6.80) | -5.79 | -5.72 |
+| Prediction, 3M gap t, first half (3.95) | 1.62 | 1.50 |
+| Variant 1 Sharpe at 6 bp, first half | -0.64 | -0.56 |
+| Prediction, 3M gap t, second half (3.95) | 1.26 | 1.25 |
+| Variant 1 Sharpe at 6 bp, second half | -0.42 | -0.40 |
+| Variant 2 Sharpe at 6 bp, second half | -0.10 | -0.09 |
+| Vol-targeted carry Sharpe at 6 bp, second half | 0.08 | 0.08 |
+| Deflated Sharpe, variants 1 / 2 | 0.03 / 0.22 | 0.04 / 0.24 |
+| Episode hit, buy / sell (chance 65% / 35%) | 59% / 43% | 54% / 45% |
+
+Every verdict is unchanged: gate no-go, Gregory-Hansen fail, prediction fail on
+both halves, both variants fail the success rule. The error correction on the
+real-time gap is weaker than before. The AIC now picks 1 lag instead of 8 for the
+full-fit error correction; it still passes on its own, still not evidence
+without cointegration.
+
+The tables in earlier entries keep the numbers as they were run; this entry
+supersedes them where they differ.

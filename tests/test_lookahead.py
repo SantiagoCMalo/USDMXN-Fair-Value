@@ -33,13 +33,19 @@ def test_remittances_march_2020(panel: pd.DataFrame) -> None:
 
 
 def test_mexican_cpi_march_2021(panel: pd.DataFrame) -> None:
-    """Column ``mx_cpi_yoy``. The figure was 4.67%, stored as a decimal."""
+    """Column ``mx_cpi_yoy``. The figure was 4.67%, released by INEGI on 8 April."""
     figure = 0.0467
-    # Bloomberg dates it 31 March; INEGI published it in April. With no release
-    # date on file, the rule waits until the end of April.
+    # Bloomberg dates it 31 March.
     assert known(panel, "mx_cpi_yoy", "2021-03-31") != pytest.approx(figure)
-    assert known(panel, "mx_cpi_yoy", "2021-04-29") != pytest.approx(figure)
-    assert known(panel, "mx_cpi_yoy", "2021-04-30") == pytest.approx(figure)
+    assert known(panel, "mx_cpi_yoy", "2021-04-07") != pytest.approx(figure)
+    assert known(panel, "mx_cpi_yoy", "2021-04-08") == pytest.approx(figure)
+
+
+def test_mexican_cpi_before_known_release_dates(panel: pd.DataFrame) -> None:
+    """Column ``mx_cpi_yoy``. March 2010 was 4.97%; no release date on file."""
+    figure = 0.0497
+    assert known(panel, "mx_cpi_yoy", "2010-04-09") != pytest.approx(figure)
+    assert known(panel, "mx_cpi_yoy", "2010-04-12") == pytest.approx(figure)
 
 
 def test_us_cpi_april_2021(panel: pd.DataFrame) -> None:
