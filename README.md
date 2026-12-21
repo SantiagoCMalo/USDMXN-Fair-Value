@@ -18,6 +18,7 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
 
     uv run python scripts/fetch_web_data.py   # EIA, CBOE, BIS, ALFRED
     uv run python scripts/fetch_inegi_releases.py # Mexican CPI release dates
+    uv run python scripts/fetch_banxico_cetes.py  # 364-day Cetes yields (Banxico)
     uv run python scripts/build_interim.py    # writes data/interim/*.parquet
     uv run python scripts/validate_sources.py # web series vs. Bloomberg
     uv run python scripts/build_panel.py      # point-in-time data/processed/*.parquet
@@ -31,10 +32,14 @@ the workbook to `data/raw/FX_Monitor_<date>.xlsx`, update `source` in
     uv run python scripts/run_combined.py       # value + technical votes, hit rates
     uv run python scripts/run_backtest.py       # variant 1 vs benchmarks
     uv run python scripts/run_final.py          # the single run on the second half
+    uv run python scripts/make_figures.py       # figures for the paper (paper/figures/)
     uv run python scripts/compare_ppp.py      # old PPP vs. CPI-only PPP
 
  Clone to a Mac-native (APFS) disk, not an exFAT external drive:
 macOS `._*` files corrupt git's pack index there.
+
+The paper is `paper/main.tex` (summary: `paper/summary.tex`); compile each
+twice with `pdflatex` from inside `paper/`.
 
 ## Layout
 

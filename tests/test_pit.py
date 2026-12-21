@@ -191,3 +191,13 @@ def test_inegi_fallback_skips_weekends() -> None:
     # 11 September 2010 is a Saturday.
     visible = visible_dates(pd.DatetimeIndex(["2010-08-31"]), "release_or_after_10th")
     assert visible[0] == pd.Timestamp("2010-09-13")
+
+
+def test_auction_yields_are_visible_on_their_date_and_kept_until_the_next() -> None:
+    dates = pd.DatetimeIndex(["2022-01-06", "2022-02-03"])
+    assert visible_dates(dates, "auction_date").equals(dates)
+    days = pd.bdate_range("2022-01-03", "2022-02-10")
+    known = as_known(pd.Series([0.07, 0.08], index=dates), dates, days)
+    assert np.isnan(known.loc["2022-01-05"])
+    assert known.loc["2022-02-02"] == 0.07  # four weeks later, still the last auction
+    assert known.loc["2022-02-03"] == 0.08

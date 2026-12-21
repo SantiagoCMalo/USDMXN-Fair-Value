@@ -36,7 +36,10 @@ def add_drivers(panel: pd.DataFrame) -> pd.DataFrame:
     out["log_spot"] = np.log(out["usdmxn"])
     out["log_brent"] = np.log(out["brent_spot"])
     out["log_dxy"] = np.log(out["dxy"])
-    out["ird_1y"] = out["mbono_1y"] - out["ust_1y"]
+    # Banxico's 364-day Cetes replace Bloomberg's 1-year MBONO, which is stale
+    # for weeks at a time from 2021 and wrong (3.92%) from 27 June to 13 July 2022.
+    out["ird_1y"] = out["cetes_364"] - out["ust_1y"]
+    out["ird_1y_mbono"] = out["mbono_1y"] - out["ust_1y"]
     out["rate_diff_12m"] = np.log1p(out["fwd_12m"] / out["usdmxn"])
     return out
 

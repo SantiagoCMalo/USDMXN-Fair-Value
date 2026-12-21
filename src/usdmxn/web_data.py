@@ -1,12 +1,15 @@
 """Parse free official data that fills gaps in the Bloomberg workbook.
 
 Sources: EIA (Brent spot), CBOE (VIX), BIS (Mexico and US CPI index levels),
-ALFRED (US CPI release dates) and INEGI (Mexican CPI release dates). Applies no publication lags: that is the job of
+ALFRED (US CPI release dates), INEGI (Mexican CPI release dates) and Banxico
+(364-day Cetes auction yields). Applies no publication lags: that is the job of
 ``pit``.
 """
 
+import datetime as dt
 import io
 import re
+from collections.abc import Sequence
 
 import pandas as pd
 
@@ -134,3 +137,51 @@ def parse_inegi_release(
     if SPANISH_MONTHS[reference.month - 1] not in low:
         raise ValueError(f"Reference month not named in the {release.date()} release")
     return reference, release
+
+
+BANXICO_CF107 = (
+    "https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do"
+    "?sector=22&accion=consultarCuadro&idCuadro=CF107&locale=es&formatoXLS.x=1"
+)
+
+
+def banxico_cf107_url(year: int) -> str:
+    """Excel export of Banxico table CF107 (government securities auctions) for a year.
+
+    The dates are sent as milliseconds since 1970, as the site's own export does.
+    """
+
+    def millis(day: dt.date) -> int:
+        start = dt.datetime(day.year, day.month, day.day, tzinfo=dt.UTC)
+        return int(start.timestamp() * 1000)
+
+    first, last = millis(dt.date(year, 1, 1)), millis(dt.date(year, 12, 31))
+    return f"{BANXICO_CF107}&fechaInicio={first}&fechaFin={last}"
+
+
+def parse_banxico_cetes_364(rows: Sequence[Sequence[object]]) -> pd.Series:
+    """364-day Cetes auction yield from the rows of a CF107 export, as decimals.
+
+    Dates are those of the table's columns. Auctions with no 364-day issue
+    ("N/E") are left out.
+    """
+    header = next(r for r in rows if any(_is_dmy(c) for c in r[2:4]))
+    start = next(i for i, r in enumerate(rows) if "Cetes a 364" in str(r[1]))
+    rate = next(
+        r for r in rows[start : start + 4] if "Tasa de rendimiento" in str(r[1])
+    )
+    values = {
+        pd.to_datetime(day, format="%d/%m/%Y"): float(value) / 100
+        for day, value in zip(header[2:], rate[2:], strict=False)
+        if _is_dmy(day) and value not in (None, "", "N/E")
+    }
+    if not values:
+        raise ValueError("No 364-day Cetes yields found in the CF107 export")
+    return pd.Series(values, name="cetes_364").rename_axis("date").sort_index()
+
+
+def _is_dmy(value: object) -> bool:
+    """True for a date written as DD/MM/YYYY."""
+    return (
+        isinstance(value, str) and re.fullmatch(r"\d{2}/\d{2}/\d{4}", value) is not None
+    )

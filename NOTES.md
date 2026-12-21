@@ -648,3 +648,35 @@ without cointegration.
 
 The tables in earlier entries keep the numbers as they were run; this entry
 supersedes them where they differ.
+
+## 2026-12-20 — 1-year MBONO replaced by Banxico 364-day Cetes (FFV specs only)
+
+Bloomberg `GTMXN1Y Govt` is unchanged for 5+ business days in 27 runs from 2021
+(longest 90, September 2022 to January 2023) and reads 3.92% from 2022-06-27 to
+07-13 while the 364-day Cetes auction yield was 9.7%. `ird_1y` now uses Banxico's
+364-day Cetes auction yield (table CF107, 313 auctions 2014-2026, weekly to
+monthly, `scripts/fetch_banxico_cetes.py`). Against MBONO: median difference
+-0.08 pp, level correlation 0.98. Each yield counts as public on the table date
+(settlement, after the auction) and is kept until the next auction.
+
+`ird_1y_mbono` keeps the old series so `scripts/compare_ppp.py` still repeats the
+R script as it was. Only `ffv` and `ffv_adj` use `ird_1y`, and neither enters any
+test or backtest: the final run output is identical. The July 2022 spike in the
+FFV figure is gone; the April 2020 one is WTI below zero and stays.
+
+Side effect of the CPI release-date correction, found here: in the PPP audit the
+CPI-only R2 is now 0.705 (was 0.710), so about 74% (was 70%) of the old PPP's
+contribution came from spot.
+
+## 2026-12-20 — Final check before the paper
+
+- Rebuilt every interim and processed table from the raw files: all identical to
+  the stored ones. Every analysis script re-run: outputs identical to the
+  corrected runs.
+- `scripts/prediction_power.py` re-run after the CPI correction: cutoffs 2.98,
+  3.31 and 3.85 at 1, 2 and 3 months (were 3.06, 3.54, 3.95); t above 1.96 in
+  20.8% at 3 months (was 22.1%); detection 14%, 36%, 67%. The fixed cutoffs were
+  kept; the largest t observed anywhere is 1.50, so no verdict depends on this.
+- `scripts/run_combined.py` now prints the "while on vs 3 months after" table,
+  which was computed outside the repository before.
+- Every decimal number in `paper/main.tex` traced to a script output or this log.

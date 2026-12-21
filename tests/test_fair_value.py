@@ -53,7 +53,7 @@ def test_regressors_made_from_spot_are_rejected(name: str) -> None:
 
 def test_rate_differential_does_not_move_with_spot() -> None:
     def rate_diff(spot: float) -> float:
-        columns = ["brent_spot", "dxy", "mbono_1y", "ust_1y"]
+        columns = ["brent_spot", "dxy", "mbono_1y", "ust_1y", "cetes_364"]
         row = pd.DataFrame({c: [1.0] for c in columns})
         row["usdmxn"], row["fwd_12m"] = spot, spot * (1.08 / 1.03 - 1)
         return add_drivers(row)["rate_diff_12m"].iloc[0]

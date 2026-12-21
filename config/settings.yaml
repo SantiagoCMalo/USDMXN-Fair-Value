@@ -44,6 +44,8 @@ web_series:
   vix:           {source: CBOE, availability: market}
   mx_cpi:        {source: BIS, availability: mx_cpi}
   us_cpi:        {source: BIS, availability: us_cpi}
+  # Weekly to monthly auctions; each yield is kept until the next auction.
+  cetes_364:     {source: Banxico, availability: auction}
 
 # When each kind of series becomes visible to the model
 availability:
@@ -56,6 +58,7 @@ availability:
   # month, so the end of the following month would be too early.
   remittances: end_of_second_following_month
   cftc: friday_release                  # Tuesday data, published Friday
+  auction: auction_date                 # Banxico table date (settlement, after the auction)
 
 point_in_time:
   # Closed markets: reuse the last price for at most this many business days

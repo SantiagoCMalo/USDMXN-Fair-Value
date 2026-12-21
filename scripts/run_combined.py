@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from usdmxn.backtest import forward_mxn_returns
+from usdmxn.backtest import daily_mxn_returns, forward_mxn_returns
 from usdmxn.data_loader import in_sample, load_settings
 from usdmxn.fair_value import expanding_fair_value
 from usdmxn.signals import combined_votes, episodes
@@ -70,6 +70,18 @@ def main() -> None:
         print(
             f"  last signal used {trades.index[-1].date()}, last exit {trades['exit'].max().date()}"
         )
+
+    # Why hit rates and backtest differ: return while each signal is on (traded
+    # the next day) against the 3-month return after the same days.
+    daily_ret = daily_mxn_returns(daily).shift(-2).reindex(votes.index)
+    after = forward_mxn_returns(daily, pd.DatetimeIndex(votes.index), 3)
+    after = after["total_return"].reindex(votes.index)
+    print("\nWhile on (annualised) vs 3 months after, in the signal's direction")
+    for label, active in groups.items():
+        sign = np.sign(int(label.split()[1]))
+        on = sign * daily_ret[active].mean() * 252 * 100
+        later = sign * after[active].mean() * 100
+        print(f"  {label:13} {on:+7.1f}%/yr  {later:+6.2f}%")
 
 
 if __name__ == "__main__":

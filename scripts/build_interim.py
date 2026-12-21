@@ -21,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> None:
     """Build every interim table from the configured workbook and latest download."""
     settings = load_settings(ROOT / "config/settings.yaml")
-    web = max((ROOT / "data/raw/web").iterdir())
+    # Dated snapshot folders only (YYYY-MM-DD); other folders hold single sources.
+    snapshots = [p for p in (ROOT / "data/raw/web").iterdir() if p.name[:2] == "20"]
+    web = max(snapshots)
     text = {p.name: p.read_text("utf-8", errors="replace") for p in web.iterdir()}
 
     tables = {

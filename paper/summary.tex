@@ -1,0 +1,74 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.6in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\pagestyle{empty}
+\graphicspath{{figures/}}
+
+\begin{document}
+\begin{center}
+{\large\bfseries Does a Macro Fair Value Predict USDMXN? --- One-page summary}\\[2pt]
+Santiago Cort\'es, December 2026
+\end{center}
+
+\paragraph{Question.} Does the gap between USDMXN and a macro fair value predict
+1--3 month returns from holding pesos (spot + carry), after costs, better than
+simply holding peso carry?
+
+\paragraph{Design.}
+\begin{itemize}
+\item Fair value: log spot regressed on the log ratio of Mexican to US CPI, the
+12-month rate differential implied by forwards, log Brent and log DXY;
+re-estimated each quarter with past data only. Spot is never a regressor.
+\item Every series enters on its publication date (INEGI and ALFRED release dates
+for CPI). The workbook's PPP, built from a moving average of spot, was replaced
+by a CPI-only PPP; a MACD flag that used the next day's price was repaired.
+\item Two halves of 597 weeks: all choices on 2004--2015; 2015--2026 opened once,
+after every rule and cutoff was committed. Cutoffs simulated for this sample.
+\end{itemize}
+
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Test & Result & Verdict \\
+\midrule
+Cointegration (Engle--Granger, Johansen) & $p=0.20$; trace 67.2 vs.\ 69.8 & fail \\
+Cointegration with one break (Gregory--Hansen) & $-5.72$ vs.\ $-6.80$, break Nov 2008 & fail \\
+Gap predicts 3-month returns, first half & $t=1.50$ vs.\ 3.95 & fail \\
+Gap predicts 3-month returns, second half & $t=1.25$ vs.\ 3.95 & fail \\
+Combined value + technical signal, Sharpe at 6 bp & $-0.40$ vs.\ carry $+0.08$ & fail \\
+Same signal held 3 months, Sharpe at 6 bp & $-0.09$ vs.\ carry $+0.08$ & fail \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{-4pt}
+\begin{center}
+\includegraphics[width=0.62\linewidth]{spot_ppp_fair_value}
+\end{center}
+\vspace{-6pt}
+
+\paragraph{Findings.}
+\begin{itemize}
+\item \textbf{The answer is no.} The real-time gap points the right way but is
+far from significant, and no version of the signal beats carry after costs.
+\item \textbf{The link breaks in late 2008.} Afterwards relative PPP no longer
+explains the level of the peso and the other drivers change sign.
+\item \textbf{Value signals arrive early.} While a value signal is on, the peso
+keeps moving against it; the reversal comes after the signal switches off.
+\item \textbf{Look-ahead inflated the original model.} About 74\% of what the old
+PPP added to the fit came from spot itself.
+\item \textbf{Usual cutoffs mislead.} With overlapping returns and a gap that
+contains spot, $t>1.96$ appears in 22\% of histories with no predictability.
+\end{itemize}
+
+\paragraph{Limitations.} Assumed costs (3 bp base, stressed at 6 and 9 bp);
+few independent episodes, so tests have low power; the second half had been seen
+by the original R model.
+\end{document}

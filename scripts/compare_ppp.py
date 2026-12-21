@@ -13,7 +13,8 @@ import pandas as pd
 import statsmodels.api as sm
 
 ROOT = Path(__file__).resolve().parents[1]
-OTHERS = ["wti_fut", "brent_fut", "ird_1y", "spx", "mexbol"]
+# The 1-year yield gap as the R script had it, from Bloomberg MBONO.
+OTHERS = ["wti_fut", "brent_fut", "ird_1y_mbono", "spx", "mexbol"]
 AUDIT_END = pd.Timestamp("2022-12-30")
 
 

@@ -1,0 +1,671 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\sisetup{detect-all}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+
+\title{Does a Macro Fair Value Predict USDMXN?\\[2pt]
+\large Point-in-time evidence on value, technicals and carry, 2004--2026}
+\author{Santiago Cort\'es}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+I test whether the deviation of USDMXN from a macroeconomic fair value predicts
+one- to three-month returns from holding Mexican pesos (spot plus carry), after
+costs, better than simply holding peso carry. Every series enters only once it
+was published, the fair value is re-estimated each quarter with past data
+only, and the sample is split into two halves of 597 weeks. All choices were
+made on the first half (2004--2015) and the second (2015--2026) was opened
+once, after the test rules had been written down and committed. The fair value
+fails the go/no-go gate: neither Engle--Granger nor Johansen tests find
+cointegration, nor does a Gregory--Hansen test that allows one structural break
+(located in late 2008). The real-time gap has the expected sign but does not
+predict returns: its three-month $t$-statistic is 1.50 in the first half and
+1.25 in the second, against a simulated 5\% cutoff of 3.95. A combined signal
+that adds relative PPP and the technical rules of the original workbook loses
+money in both halves; in the second half its Sharpe ratio at 6 bp costs is
+$-0.40$ (or $-0.09$ when each signal is held for three months) against $+0.08$
+for volatility-targeted carry. The answer to the research question is no.
+\end{abstract}
+
+\section{Introduction}
+
+Practitioners often value emerging-market currencies against a ``fair value''
+built from inflation differentials, interest rates, commodity prices and the
+dollar. A spot rate far above that value is read as a cheap currency to buy.
+The question here is whether such a signal, built only from information
+available at the time, earns more than the obvious alternative for the
+Mexican peso: holding it and collecting carry.
+
+The project started from a working Excel model (the \emph{FX Monitor}) and an R
+script that estimates two financial fair value regressions (FFV). An audit of
+both found three sources of look-ahead: the PPP regressor was a 261-day average
+of spot itself, monthly data were dated by reference month instead of release,
+and the regressions were fitted on the full sample and used to price the same
+dates. A technical indicator in the workbook also used the next day's price.
+Section~\ref{sec:data} describes how each was removed.
+
+The design follows a pre-registration discipline. The sample is split into two
+equal halves. Each test's pass rule, cutoff and robustness checks were written
+in the research log, and later committed to version control, before the test was run.
+The second half was used exactly once. When a test failed, the rule was not
+relaxed.
+
+\section{Data and point-in-time construction}\label{sec:data}
+
+\subsection{Sources}
+
+Daily Bloomberg data from the FX Monitor workbook cover USDMXN spot, 1-, 3- and
+12-month forward points, the DXY index and Mexican and US year-on-year CPI.
+Free official sources fill the gaps: Mexican and US CPI index levels from the
+BIS, Brent spot from the EIA, the VIX from CBOE, US CPI release dates from
+ALFRED, Mexican CPI release dates from INEGI's monthly press releases, and
+364-day Cetes auction yields from Banxico.
+Series that start only in November 2014 (WTI and Brent futures, the US
+1-year yield, S\&P~500, Mexbol, remittances) are used only for the original FFV
+specifications. Their Mexican 1-year yield, Bloomberg's generic MBONO, is
+unchanged for weeks at a time from 2021 (27 runs of five or more identical
+days, the longest 90) and reads 3.92\% from 27 June to 13 July 2022 while the
+364-day Cetes auction yield was 9.7\%. It is replaced by the Cetes yield
+(median difference $-0.08$ percentage points, correlation 0.98), visible on
+the auction table date and kept until the next auction. The weekly panel uses Friday closes from
+2 January 2004 to 13 November 2026 (1,194 weeks).
+
+\subsection{Publication lags}
+
+Each series becomes visible to the models on the first date it was public.
+Market prices are known at the close of the same day. US CPI becomes visible on
+its ALFRED release date. Mexican CPI becomes visible on INEGI's release date
+for December 2013 to November 2026 (156 months, published between the 5th and
+the 9th of the following month); earlier months, whose releases are not online,
+become visible on the first business day after the 10th of the following month,
+later than every known release. Remittances become visible at the end of the
+second following month. Prices are carried over closed markets for at most five
+business days. Tests on the real data check known figures: Mexican CPI for
+March 2021 (4.67\%) is hidden on 7 April and visible on 8 April 2021; US CPI
+for April 2021 (4.2\%) is hidden on 11 May and visible on 12 May. The same
+tests fail on the raw, unlagged data, as they should.
+
+\subsection{Variables}
+
+Let $S_t$ be USDMXN (pesos per dollar) and $s_t=\ln S_t$. A rise in $s_t$ is a
+weaker peso. The four drivers of the main model are:
+\begin{align}
+c_t &= \ln\!\left(P^{MX}_{m(t)}\big/P^{US}_{m(t)}\right), \label{eq:cpi}\\
+d_t &= \ln\!\left(1 + \frac{\mathit{pts}^{12M}_t}{S_t}\right), \label{eq:rd}\\
+b_t &= \ln \mathit{Brent}_t, \qquad x^{DXY}_t = \ln \mathit{DXY}_t,
+\end{align}
+where $m(t)$ is the latest month for which \emph{both} CPI figures are public,
+so the ratio always compares the same month, and $\mathit{pts}^{12M}_t$ are
+12-month forward points in pesos. By covered interest parity
+$F/S=(1+i^{MX})/(1+i^{US})$, so $d_t$ is the 12-month interest rate
+differential: dividing the points by spot removes spot and leaves the rate gap.
+DXY contains no peso.
+
+\paragraph{Relative PPP.} The workbook's PPP was
+$\overline{S}^{(261)}_t\,(1+\pi^{MX}_t/365)/(1+\pi^{US}_t/365)$, a moving
+average of spot times a factor between 0.99997 and 1.00013. It is replaced by
+\begin{equation}
+\mathit{PPP}_t = \exp\left(\kappa + c_t\right),\qquad
+\kappa = \frac{1}{N}\sum_{\tau\in 2000\text{--}2003}\left(s_\tau - c_\tau\right),
+\label{eq:ppp}
+\end{equation}
+which moves only with relative prices. The constant $\kappa$, the average real
+exchange rate over 2000--2003, only expresses PPP in pesos per dollar; it ends
+before the sample starts and does not affect any z-score below. In the original
+FFV regression, replacing the workbook PPP by~\eqref{eq:ppp} lowers $R^2$ from
+0.818 to 0.705, and dropping PPP gives 0.666: about 74\% of what the old PPP
+added came from spot itself.
+
+\section{The fair value model}
+
+\subsection{Specifications}
+
+The fair value is the fitted value of a regression of log spot on fundamentals,
+with spot never on the right-hand side:
+\begin{equation}
+s_t = \alpha + \boldsymbol\beta^\prime \mathbf{x}_t + u_t .
+\label{eq:fv}
+\end{equation}
+The main specification, \emph{Core}, uses $\mathbf{x}_t=(c_t, d_t, b_t,
+x^{DXY}_t)$ and exists from 2004. The two specifications of the original R
+script are kept for comparison: FFV (WTI, Brent, 1-year yield gap, S\&P~500,
+Mexbol, PPP) and FFV adjusted (WTI, Brent, 1-year yield gap, PPP, remittances,
+DXY), both with the CPI-only PPP. Their data start in November 2014, so they
+cannot be estimated in the first half.
+
+\subsection{Real-time estimation}
+
+Equation~\eqref{eq:fv} is estimated by OLS on the last Friday of each quarter,
+using every week from 2004 up to that date, once at least 156 weeks exist. The
+coefficients $(\hat\alpha_q,\hat{\boldsymbol\beta}_q)$ price the following
+weeks until the next re-estimation, so no week is priced by a regression that
+contains it:
+\begin{equation}
+\hat s^{FV}_t = \hat\alpha_{q(t)} + \hat{\boldsymbol\beta}_{q(t)}^\prime\mathbf{x}_t,
+\qquad g_t = s_t - \hat s^{FV}_t ,
+\label{eq:gap}
+\end{equation}
+where $q(t)$ is the last re-estimation date strictly before $t$. A positive gap
+$g_t$ means spot is above fair value: the peso looks cheap. Figure~\ref{fig:fv}
+shows spot, PPP and the Core fair value; Figure~\ref{fig:coef} the coefficients.
+The CPI ratio coefficient is negative until 2009 and near 1.8 afterwards; DXY
+changes sign several times; the rate differential is positive (a wider
+differential goes with a weaker peso).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{spot_ppp_fair_value}
+\caption{USDMXN spot, relative PPP~\eqref{eq:ppp} and the Core fair value, each
+known in real time. Bands: fair value times $\exp(\bar g_t \pm \sigma_{g,t})$,
+with the mean and standard deviation of all earlier daily gaps.}
+\label{fig:fv}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{coefficients}
+\caption{Core coefficients, re-estimated each quarter with all earlier data.}
+\label{fig:coef}
+\end{figure}
+
+Figure~\ref{fig:ffv} shows the original FFV models estimated in the same way
+from 2018, with the 1-year yield gap built from Cetes. The spike in April 2020
+is a data event, not a model feature: WTI futures turned negative (WTI enters in
+levels).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{ffv_models}
+\caption{The two FFV specifications of the original R script, estimated each
+quarter with past data only, against Core.}
+\label{fig:ffv}
+\end{figure}
+
+\section{Statistical tests}
+
+\subsection{Unit roots}
+
+The augmented Dickey--Fuller (ADF) test fits
+\begin{equation}
+\Delta y_t = a + \delta t + \rho\, y_{t-1} + \sum_{j=1}^{p}\phi_j\Delta y_{t-j} + e_t
+\end{equation}
+and tests $H_0\!:\rho=0$ (unit root), with $p$ chosen by the AIC. The KPSS test
+reverses the null: with $\hat e_t$ the residuals of $y_t$ on a constant (and
+trend) and $S_t=\sum_{\tau\le t}\hat e_\tau$, the statistic
+$\eta = T^{-2}\sum_t S_t^2/\hat\sigma^2_{LR}$ tests stationarity, where
+$\hat\sigma^2_{LR}$ is a long-run variance. Both tests are run in levels
+(constant; constant and trend) and in weekly changes.
+
+\subsection{Cointegration}
+
+\paragraph{Engle--Granger.} Equation~\eqref{eq:fv} is fitted on the whole first
+half and an ADF regression without constant is run on its residuals,
+$\Delta\hat u_t = \rho\,\hat u_{t-1}+\sum_j\phi_j\Delta\hat u_{t-j}+e_t$.
+Because $\hat u_t$ is fitted to be as stationary as possible, ordinary ADF
+critical values are too lenient; MacKinnon's residual-based values for five
+variables are used. (The original R script applied the ordinary test.)
+
+\paragraph{Johansen.} For $\mathbf{z}_t=(s_t,\mathbf{x}_t^\prime)^\prime$ the
+vector error-correction model is
+\begin{equation}
+\Delta\mathbf{z}_t = \boldsymbol\mu + \boldsymbol\Pi\,\mathbf{z}_{t-1}
++ \sum_{i=1}^{k-1}\boldsymbol\Gamma_i\Delta\mathbf{z}_{t-i} + \boldsymbol\varepsilon_t,
+\end{equation}
+and the number of cointegrating relationships is the rank of $\boldsymbol\Pi$.
+The trace statistic for rank at most $r$ is
+$\lambda_{trace}(r) = -T\sum_{i=r+1}^{n}\ln(1-\hat\lambda_i)$, with
+$\hat\lambda_i$ the ordered eigenvalues; $k$ is chosen by the AIC on a VAR in levels.
+
+\paragraph{Error correction and half-life.} With the residual gap $\hat u_t$,
+\begin{equation}
+\Delta s_t = a + \gamma\,\hat u_{t-1} + \sum_{k=1}^{L}\boldsymbol\theta_k^\prime\Delta\mathbf{z}_{t-k} + \varepsilon_t,
+\qquad h = \frac{\ln 0.5}{\ln(1+\gamma)} ,
+\label{eq:ecm}
+\end{equation}
+where $\gamma<0$ means spot closes a share $-\gamma$ of the gap each week and
+$h$ is the half-life in weeks. Standard errors are Newey--West.
+
+\paragraph{Structural breaks.} The Bai--Perron procedure finds the $m$ break
+dates that minimise the total sum of squared residuals of~\eqref{eq:fv} with all
+coefficients changing at each break, by dynamic programming, with segments of at
+least 15\% of the sample. The number of breaks minimises
+$\mathrm{BIC}(m)=T\ln(\mathrm{SSR}_m/T)+\left[(m+1)k+m\right]\ln T$.
+
+\paragraph{Gregory--Hansen.} The regime-shift model lets the constant and every
+slope change once, at an unknown fraction $\tau$ of the sample:
+\begin{equation}
+s_t = \mu_1 + \mu_2\varphi_{t\tau} + \boldsymbol\beta_1^\prime\mathbf{x}_t
++ \boldsymbol\beta_2^\prime\mathbf{x}_t\varphi_{t\tau} + e_t ,\qquad
+\varphi_{t\tau}=\mathbf{1}\{t>\lfloor\tau T\rfloor\},
+\end{equation}
+and the statistic is $\mathrm{ADF}^*=\inf_{\tau\in[0.15,0.85]}\mathrm{ADF}(\tau)$.
+
+\subsection{Pass rule and power}
+
+The gate passes only if all three hold at 5\%: Engle--Granger rejects,
+Johansen finds rank $\ge 1$, and $\gamma$ in~\eqref{eq:ecm} is negative and
+significant. Simulations of four random walks and a gap closing at a known speed
+show the gate has low power in 597 weeks (Table~\ref{tab:power}). The
+Gregory--Hansen cutoff was simulated before the test: the published 5\% value
+($-6.41$) gives false alarms in 8.9\% (no break) to 11.9\% (break) of samples
+this size, so the stricter simulated value, $-6.80$, was used.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Share of simulated 597-week samples in which each test detects a true
+link, by weekly speed of correction $\gamma$. 400 samples per cell.}
+\label{tab:power}
+\begin{tabular}{lrrrr}
+\toprule
+$\gamma$ & $-0.031$ & $-0.056$ & $-0.10$ & $-0.15$ \\
+\midrule
+Engle--Granger & 28\% & 74\% & 100\% & -- \\
+Johansen trace & 13\% & 31\% & 73\% & -- \\
+Gregory--Hansen (cutoff $-6.80$) & 15\% & 37\% & 84\% & 100\% \\
+Return prediction, 3 months (cutoff 3.85)$^b$ & 14\%$^a$ & 36\% & 67\% & -- \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^a$ at $\gamma=-0.032$; 500 samples per cell. $^b$ re-simulated after the}\\
+\multicolumn{5}{l}{\footnotesize CPI release-date correction; with the fixed 3.95: 13\%, 33\%, 65\%.}
+\end{tabular}
+\end{table}
+
+\section{Returns and signals}
+
+\subsection{Returns from holding pesos}
+
+A position buys pesos by selling USDMXN forward at the close of the business day
+after the signal. The $h$-month total return is the forward's payoff,
+\begin{equation}
+r^{(h)}_t = \ln\frac{S_{t+1}+\mathit{pts}^{(h)}_{t+1}}{S_{t+1+h}}
+= \underbrace{\ln\!\left(1+\frac{\mathit{pts}^{(h)}_{t+1}}{S_{t+1}}\right)}_{\text{carry}}
++ \underbrace{\left(s_{t+1}-s_{t+1+h}\right)}_{\text{spot}},
+\end{equation}
+with two-month points taken as the average of the one- and three-month points.
+For the backtests, the daily return of holding pesos is spot plus carry accrued
+over the calendar days $\Delta_t$ since the last close,
+\begin{equation}
+r_t = -\Delta s_t + \ln\!\left(1+\frac{\mathit{pts}^{1M}_{t-1}}{S_{t-1}}\right)\frac{\Delta_t}{365/12}.
+\end{equation}
+
+\subsection{Return prediction}
+
+For signals every Friday from 2007, overlapping returns are regressed on the
+gap and on the carry known at the signal,
+\begin{equation}
+r^{(h)}_t = a + b\,g_t + c\,\mathit{carry}^{(h)}_t + e_t ,
+\end{equation}
+with Newey--West variance
+$\hat{\mathbf V}=(\mathbf X^\prime\mathbf X)^{-1}\hat{\mathbf S}(\mathbf X^\prime\mathbf X)^{-1}$,
+$\hat{\mathbf S}=\hat{\boldsymbol\Gamma}_0+\sum_{l=1}^{L}\left(1-\tfrac{l}{L+1}\right)(\hat{\boldsymbol\Gamma}_l+\hat{\boldsymbol\Gamma}_l^\prime)$,
+and $L$ equal to the weeks of overlap (5, 9, 13). Because $g_t$ contains $s_t$,
+shocks to the gap and to later returns are correlated (the Stambaugh bias), and
+overlap adds more distortion. The cutoff was therefore simulated: whole weeks of
+spot and driver changes were redrawn from the first half, so nothing predicts
+spot, and the full procedure, expanding fit included, was repeated 3,000 times.
+The resulting $t$ has mean 0.92 and exceeds 1.96 in 22\% of histories; the
+97.5th percentiles, 3.06, 3.54 and 3.95 at one, two and three months, were fixed
+as the cutoffs. The rule: pass only if $b>0$ with $t>3.95$ at three months.
+Repeating the simulation after the correction of Mexican CPI release dates gives
+cutoffs of 2.98, 3.31 and 3.85 (and $t>1.96$ in 21\% of histories); the fixed
+values were kept, and no result is near either set.
+
+\subsection{Combined signal (variant 1)}
+
+Following the workbook, three daily votes $v\in\{-1,0,+1\}$ (+1 = buy pesos)
+are combined.
+
+\paragraph{Value votes.} For a gap $y_t$ (the PPP gap $s_t-\ln\mathit{PPP}_t$ or the
+Core gap $g_t$, evaluated daily with the last quarterly coefficients),
+\begin{equation}
+z_t = \frac{y_t-\bar y_{\le t}}{\hat\sigma_{y,\le t}},\qquad
+v_t = \mathbf 1\{z_t>1\} - \mathbf 1\{z_t<-1\},
+\end{equation}
+where the mean and standard deviation use all days up to $t$ (at least 252).
+The workbook used full-sample moments, which is look-ahead. Figure~\ref{fig:z}
+shows both z-scores.
+
+\paragraph{Technical vote.} With exponential averages
+$\mathrm{EMA}^{(n)}_t = \alpha S_t+(1-\alpha)\mathrm{EMA}^{(n)}_{t-1}$,
+$\alpha=2/(n+1)$:
+\begin{align}
+\mathrm{MA}^{200}_t &= \tfrac{1}{200}\textstyle\sum_{j=0}^{199}S_{t-j},\\
+\mathrm{RSI}_t &= 100-\frac{100}{1+\bar G_t/\bar L_t},\quad
+\bar G_t=\tfrac{13\,\bar G_{t-1}+G_t}{14},\ \bar L_t=\tfrac{13\,\bar L_{t-1}+L_t}{14},\\
+H_t &= \underbrace{\mathrm{EMA}^{(12)}_t-\mathrm{EMA}^{(26)}_t}_{\mathrm{MACD}_t}
+-\mathrm{EMA}^{(9)}(\mathrm{MACD})_t ,
+\end{align}
+where $G_t=\max(\Delta S_t,0)$ and $L_t=\max(-\Delta S_t,0)$, seeded with simple
+14-day averages as in the workbook. The workbook flagged a MACD turn when $H_t$
+was above both $H_{t-1}$ and $H_{t+1}$, which uses tomorrow's price. The
+repaired flag confirms yesterday's peak today:
+$T_t=\mathbf 1\{H_{t-1}>H_{t-2},\,H_{t-1}>H_t,\,\operatorname{sgn}H_{t-2}=\operatorname{sgn}H_{t-1}=\operatorname{sgn}H_t\}$.
+The vote, in peso terms, is
+\begin{equation}
+v^{T}_t = \mathbf 1\{S_t>\mathrm{MA}^{200}_t\}\,\mathbf 1\{\mathrm{RSI}_t>70 \lor T_t\}
+- \mathbf 1\{S_t<\mathrm{MA}^{200}_t\}\,\mathbf 1\{\mathrm{RSI}_t<30 \lor T_t\}.
+\end{equation}
+It is contrarian: it buys pesos when USDMXN is in an uptrend but stretched
+(Figure~\ref{fig:tech}).
+
+\paragraph{Score and position.} The score $Q_t=v^{PPP}_t+v^{Core}_t+v^{T}_t$ ranges
+from $-3$ to $+3$; $|Q_t|=3$ is a strong signal (Figure~\ref{fig:score}). The
+position, as a share of capital, targets 10\% volatility:
+\begin{equation}
+w_t = \frac{Q_t}{3}\cdot\min\!\left(\frac{0.10}{\hat\sigma_t},\,3\right),\qquad
+\hat\sigma_t=\sqrt{252}\;\mathrm{sd}\left(r_{t-62},\dots,r_t\right).
+\end{equation}
+
+\paragraph{Variant 2.} Defined after the first-half backtest and never run on the
+first half: each day's score is held for 63 business days in equal slices,
+$w_t=\big(\tfrac{1}{63}\sum_{j=0}^{62}Q_{t-j}/3\big)\min(0.10/\hat\sigma_t,3)$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{value_zscores}
+\caption{Value z-scores against the mean and standard deviation of all earlier
+days. Above $+1$ the vote buys pesos, below $-1$ it sells.}
+\label{fig:z}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{technicals}
+\caption{Technical signals, July 2019 to June 2021: spot and its 200-day
+average with the technical vote, the 14-day RSI, and the MACD histogram with
+turns confirmed one day later.}
+\label{fig:tech}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{combined_score}
+\caption{Combined score $Q_t$; positive values buy pesos.}
+\label{fig:score}
+\end{figure}
+
+\subsection{Backtest and metrics}
+
+A position decided at the close of day $t$ is traded at the close of $t+1$ and
+earns from $t+2$. With cost $\kappa_c$ per unit of notional, charged on trades
+and on the held position at each monthly forward roll,
+\begin{equation}
+\pi_t = w_{t-2}\,r_t - \kappa_c\left(|w_{t-1}-w_{t-2}| + \tfrac{1}{21}|w_{t-1}|\right).
+\end{equation}
+The base cost is 3 bp, an assumption since no bid-ask history was available,
+with 6 and 9 bp as stress cases. Benchmarks: always long pesos, long pesos at
+10\% volatility, and 12-week momentum
+$w_t=\operatorname{sgn}\big(\sum_{j=0}^{59}r_{t-j}\big)\min(0.10/\hat\sigma_t,3)$.
+The Sharpe ratio is $\sqrt{252}\,\bar\pi/\hat\sigma_\pi$ (returns are already
+in excess of cash); the Sortino ratio divides by
+$\sqrt{\overline{\min(\pi_t,0)^2}}$. The probabilistic Sharpe ratio is
+\begin{equation}
+\mathrm{PSR}(SR^*)=\Phi\!\left(\frac{(\widehat{SR}-SR^*)\sqrt{T-1}}
+{\sqrt{1-\hat\gamma_3\widehat{SR}+\frac{\hat\gamma_4-1}{4}\widehat{SR}^2}}\right),
+\end{equation}
+with daily $\widehat{SR}$, skewness $\hat\gamma_3$ and kurtosis $\hat\gamma_4$.
+The deflated Sharpe ratio sets $SR^*$ to the best Sharpe expected by luck among
+$N$ trials,
+$SR^*=\sqrt{\mathrm{Var}(\widehat{SR}_n)}\left[(1-\gamma_E)\Phi^{-1}(1-\tfrac1N)+\gamma_E\Phi^{-1}(1-\tfrac{1}{Ne})\right]$,
+with $\gamma_E$ Euler's constant and $N=2$ strategies.
+
+\paragraph{Success rule.} Fixed before the second half: a variant succeeds only
+if its Sharpe at 6 bp exceeds that of volatility-targeted carry and its Sharpe
+at 9 bp is positive. A secondary measure, for information only, is the share of
+signal \emph{episodes} (runs of signal days merged across gaps of five days or
+less) whose three-month return has the signal's sign, compared with the share of
+days on which holding pesos paid off.
+
+\section{Results}
+
+\subsection{First half: the gate}
+
+All five series have a unit root in levels and are stationary in changes, with
+one ambiguity: around a trend, both ADF and KPSS reject for the CPI ratio.
+Table~\ref{tab:gate} reports the gate. The long-run coefficients are
+1.61 on the CPI ratio, 1.18 on the rate differential, $-0.088$ on Brent and
+$-0.010$ on DXY. Engle--Granger and Johansen both fail; at fixed lags of 1, 2,
+4, 8 and 12 weeks the Engle--Granger $p$-value stays between 0.059 and 0.268.
+The error-correction coefficient is negative and significant, but its $p$-value
+assumes the cointegration the other tests did not find, so it is not evidence
+on its own. With the gap that could have been traded (expanding fit, from 2007),
+spot closes only 1.2\% of the gap a week ($p=0.41$, half-life 60 weeks).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Go/no-go gate for Core, weekly, 2 January 2004 to 5 June 2015
+(597 weeks).}
+\label{tab:gate}
+\begin{tabular}{lll}
+\toprule
+Test & Result & Rule \\
+\midrule
+Engle--Granger & stat $-3.79$, $p=0.200$ & fail \\
+Johansen trace, rank 0 (11 lags) & 67.2 vs.\ 69.8 critical & fail \\
+Error correction (1 lag) & $\gamma=-0.035$, $t=-2.35$, $h=19.6$ weeks & pass \\
+Gregory--Hansen, ADF$^*$ & $-5.72$ vs.\ $-6.80$, break 14 Nov 2008 & fail \\
+Bai--Perron, one break & 10 October 2008 & reported \\
+Bai--Perron, three breaks & Oct 2008, Sep 2011, Aug 2013 & reported \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Gregory--Hansen test also fails, at both the simulated and the published
+cutoff and at every maximum lag (ADF$^*$ between $-5.72$ and $-6.34$).
+Table~\ref{tab:gh} shows what changes at the break: after 2008 the CPI ratio has
+no link with spot, the rate differential changes sign and DXY becomes the main
+driver. Relative PPP does not anchor the peso in the second regime.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Coefficients of~\eqref{eq:fv} before and after the Gregory--Hansen
+break (14 November 2008). Descriptive, not tests.}
+\label{tab:gh}
+\begin{tabular}{lrr}
+\toprule
+& Before & After \\
+\midrule
+CPI ratio & 0.577 & $-0.024$ \\
+Rate differential & 0.397 & $-1.591$ \\
+Brent & $-0.050$ & $-0.100$ \\
+DXY & 0.049 & 0.471 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{First half: return prediction and the combined signal}
+
+The real-time gap has the expected sign at every horizon but no horizon comes
+near its cutoff, or even 1.96 (Table~\ref{tab:pred}). Without September 2008 to
+March 2009 the three-month $t$ rises to 2.75, still below 3.95. Carry has a
+negative, insignificant coefficient in this half.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Return prediction: coefficient on the real-time gap, Newey--West $t$
+and the simulated cutoff. Carry is included in every regression.}
+\label{tab:pred}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{First half (2007--2015)} & \multicolumn{3}{c}{Second half (2015--2026)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Horizon & $b$ & $t$ & cutoff & $b$ & $t$ & cutoff \\
+\midrule
+1 month  & 0.067 & 1.09 & 3.06 & 0.036 & 1.12 & 3.06 \\
+2 months & 0.171 & 1.44 & 3.54 & 0.079 & 1.28 & 3.54 \\
+3 months & 0.228 & 1.50 & 3.95 & 0.111 & 1.25 & 3.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Strong signals of the combined score were right more often than chance over a
+fixed three-month hold: strong buys on 64\% of days against 57\% for simply
+holding pesos (15 episodes), strong sells on 63\% against 43\% (15 episodes).
+But these fall in about six market episodes, and the strong-sell result rests on
+two days before the 2008 crash. The technical vote alone was right on 43\% of
+buy days against 57\% by chance.
+
+In the backtest, which holds a position only while the signal is on, variant 1
+loses money (Table~\ref{tab:bt1}). Table~\ref{tab:timing} explains the gap
+between hit rates and profits: the value votes switch on while the move against
+them continues, and the reversal comes after they have switched off.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{First-half backtest at 6 bp, 18 December 2007 to 5 June 2015.}
+\label{tab:bt1}
+\begin{tabular}{lrrrrr}
+\toprule
+& Return/yr & Vol & Sharpe & Max DD & Turnover/yr \\
+\midrule
+Variant 1 & $-2.9\%$ & 5.2\% & $-0.56$ & $-20.9\%$ & 31 \\
+Long MXN & $-1.7\%$ & 13.2\% & $-0.13$ & $-33.6\%$ & 0 \\
+Long MXN, vol target & $-1.4\%$ & 10.9\% & $-0.13$ & $-28.9\%$ & 3 \\
+Momentum 12 weeks & $4.9\%$ & 10.9\% & $0.45$ & $-22.1\%$ & 29 \\
+PPP vote only & $-1.3\%$ & 7.0\% & $-0.19$ & $-22.8\%$ & 8 \\
+Core vote only & $-2.3\%$ & 6.7\% & $-0.35$ & $-25.5\%$ & 12 \\
+Technical vote only & $-5.5\%$ & 6.0\% & $-0.91$ & $-35.7\%$ & 78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{First half: peso return in the signal's direction while the signal is
+on (annualised) and over the three months after the same days.}
+\label{tab:timing}
+\begin{tabular}{lrr}
+\toprule
+Signal & While on & 3 months after \\
+\midrule
+Core buy & $-20.8\%$/yr & $+2.5\%$ \\
+Score $+2$ & $-27.1\%$/yr & $+1.9\%$ \\
+PPP sell & $-5.0\%$/yr & $+4.1\%$ \\
+Strong buy ($+3$) & $+56.5\%$/yr & $+3.5\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Second half: the final run}
+
+The second half, 12 June 2015 to 13 November 2026 (2,981 days), was opened once
+after the rules above were committed. Models kept re-estimating each quarter
+with past data; no setting changed. The gap again fails to predict returns
+(Table~\ref{tab:pred}); carry now does ($c\approx5$, $t\approx2.7$). Both
+variants fail the success rule (Table~\ref{tab:bt2}, Figure~\ref{fig:perf}).
+Holding each signal for three months cuts the loss and turnover but does not
+make money. Both variants also lose at 3 bp ($-0.22$ and $-0.05$) and at 9 bp
+($-0.58$ and $-0.13$); their deflated Sharpe ratios are 0.04 and 0.24. By
+sub-period, variant 1 has a Sharpe of $-0.32$ in 2015--2019 and $-0.47$ in
+2020--2026; variant 2, $-0.16$ and $-0.02$.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Second-half backtest at 6 bp, 12 June 2015 to 13 November 2026.}
+\label{tab:bt2}
+\begin{tabular}{lrrrrr}
+\toprule
+& Return/yr & Vol & Sharpe & Max DD & Turnover/yr \\
+\midrule
+Variant 1 & $-2.0\%$ & 5.0\% & $-0.40$ & $-21.7\%$ & 26 \\
+Variant 2 & $-0.4\%$ & 4.2\% & $-0.09$ & $-14.6\%$ & 1.5 \\
+Long MXN & $2.8\%$ & 12.3\% & $0.22$ & $-27.5\%$ & 0 \\
+Long MXN, vol target & $0.8\%$ & 10.7\% & $0.08$ & $-29.5\%$ & 3 \\
+Momentum 12 weeks & $1.4\%$ & 10.7\% & $0.13$ & $-25.1\%$ & 26 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{performance}
+\caption{Cumulative net log return at 6 bp. Variant 2 is shown over the whole
+period for reference, but it was evaluated only on the second half.}
+\label{fig:perf}
+\end{figure}
+
+Holding pesos for three months paid off on 65\% of second-half days. Buy
+episodes were right 54\% of the time (24 episodes) and strong buys 47\% (34
+episodes), both below simply holding pesos; sell episodes 45\% (22 episodes)
+against 35\% by chance; there were no strong sells. (Strong-buy episodes
+outnumber buy episodes because one long buy run can contain several separate
+strong runs.)
+
+\section{Discussion and limitations}
+
+The fair value fails for reasons visible in the first half. The relationship
+breaks in late 2008, relative PPP stops explaining the level of the peso
+afterwards, and the remaining drivers change sign. With so few independent
+episodes, any test has low power: a true link closing 3\% of the gap a week
+would be detected in under a third of samples. ``Not shown'' is therefore the
+honest reading, not ``shown to be absent''. Even so, a signal whose real-time
+version closes 1.2\% of the gap a week could not pay for itself after costs.
+
+Limitations: (i) costs are assumed (3 bp base) for lack of bid-ask history,
+although variant 1 loses at every cost level; (ii) the PPP and Core votes share
+the CPI ratio, so they are not independent; (iii) US CPI uses the latest BIS
+values, not first releases, which matters little for a non-seasonally adjusted
+index; (iv) Mexican CPI before December 2013 uses a conservative rule instead
+of actual release dates; (v) the second half was not fully unseen: the original
+R model had been fitted through November 2026, the early audit fitted the
+models through 2022 (coefficients only, no returns), and the author lived
+through the period. None of the code estimated a model or computed a return on
+the second half before the final run.
+
+\section{Conclusion}
+
+Built only from information available at the time, a macro fair value for
+USDMXN does not predict one- to three-month peso returns, and neither it nor a
+combination with relative PPP and the workbook's technical rules beats peso
+carry after costs in the 2015--2026 test period. The process carries three
+lessons for the original model: a regressor built from spot inflates fit (74\%
+of the old PPP's contribution), full-sample estimation and next-day
+indicators create performance that cannot be traded, and with overlapping
+returns and a gap that contains spot, the usual 1.96 cutoff accepts false
+signals about one time in five.
+
+\section*{Reproducibility}
+Code, settings and the research log are in the project repository. Licensed
+Bloomberg data are not included. Two strategy variants and two cointegration
+specifications were tried; every test, cutoff and result is logged in
+\texttt{NOTES.md}, including the correction for Mexican CPI release dates,
+which changed no verdict, and the replacement of the 1-year MBONO yield by
+Banxico's 364-day Cetes in the FFV specifications.
+
+\begin{thebibliography}{99}\small
+\bibitem{bailey14} Bailey, D.~H. and L\'opez de Prado, M. (2014). The deflated Sharpe ratio: correcting for selection bias, backtest overfitting and non-normality. \emph{Journal of Portfolio Management}, 40(5), 94--107.
+\bibitem{bai03} Bai, J. and Perron, P. (2003). Computation and analysis of multiple structural change models. \emph{Journal of Applied Econometrics}, 18(1), 1--22.
+\bibitem{dickey79} Dickey, D.~A. and Fuller, W.~A. (1979). Distribution of the estimators for autoregressive time series with a unit root. \emph{Journal of the American Statistical Association}, 74, 427--431.
+\bibitem{engle87} Engle, R.~F. and Granger, C.~W.~J. (1987). Co-integration and error correction: representation, estimation, and testing. \emph{Econometrica}, 55(2), 251--276.
+\bibitem{gregory96} Gregory, A.~W. and Hansen, B.~E. (1996). Residual-based tests for cointegration in models with regime shifts. \emph{Journal of Econometrics}, 70(1), 99--126.
+\bibitem{johansen91} Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. \emph{Econometrica}, 59(6), 1551--1580.
+\bibitem{kpss92} Kwiatkowski, D., Phillips, P.~C.~B., Schmidt, P. and Shin, Y. (1992). Testing the null hypothesis of stationarity against the alternative of a unit root. \emph{Journal of Econometrics}, 54, 159--178.
+\bibitem{mackinnon10} MacKinnon, J.~G. (2010). Critical values for cointegration tests. Queen's Economics Department Working Paper 1227.
+\bibitem{meese83} Meese, R.~A. and Rogoff, K. (1983). Empirical exchange rate models of the seventies: do they fit out of sample? \emph{Journal of International Economics}, 14, 3--24.
+\bibitem{newey87} Newey, W.~K. and West, K.~D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. \emph{Econometrica}, 55(3), 703--708.
+\bibitem{rogoff96} Rogoff, K. (1996). The purchasing power parity puzzle. \emph{Journal of Economic Literature}, 34(2), 647--668.
+\bibitem{stambaugh99} Stambaugh, R.~F. (1999). Predictive regressions. \emph{Journal of Financial Economics}, 54(3), 375--421.
+\bibitem{wilder78} Wilder, J.~W. (1978). \emph{New Concepts in Technical Trading Systems}. Trend Research.
+\end{thebibliography}
+
+\end{document}

@@ -23,7 +23,9 @@ def main() -> None:
     interim = ROOT / "data/interim"
     daily = build_daily_panel(
         pd.read_parquet(interim / "bloomberg_daily.parquet"),
-        pd.read_parquet(interim / "web_daily.parquet"),
+        pd.read_parquet(interim / "web_daily.parquet").join(
+            pd.read_parquet(interim / "cetes_364.parquet"), how="outer"
+        ),
         pd.read_parquet(interim / "cpi_monthly.parquet"),
         pd.DatetimeIndex(pd.read_parquet(interim / "us_cpi_vintages.parquet").vintage),
         settings,

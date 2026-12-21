@@ -48,7 +48,7 @@ def visible_dates(
     Returns:
         One date per observation; NaT if it had not been released yet.
     """
-    if rule == "same_day_close":
+    if rule in {"same_day_close", "auction_date"}:
         return reference
     if rule == "friday_release":
         if not (reference.day_of_week == 1).all():

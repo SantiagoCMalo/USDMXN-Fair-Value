@@ -4,8 +4,10 @@ import pandas as pd
 import pytest
 
 from usdmxn.web_data import (
+    banxico_cf107_url,
     inegi_release_url,
     parse_alfred_vintages,
+    parse_banxico_cetes_364,
     parse_bis_cpi,
     parse_cboe_vix,
     parse_eia_daily,
@@ -93,3 +95,32 @@ def test_inegi_release_url_tries_both_folders() -> None:
     urls = inegi_release_url(2025, 3)
     assert [u.split("/")[-2] for u in urls] == ["inpc_2q", "inpc"]
     assert urls[0].endswith("/2025/inpc_2q/inpc_2q2025_03.pdf")
+
+
+CF107_ROWS = [
+    (None, "Fecha de consulta: 20/12/2026", None, None),
+    (None, "", "06/01/2022", "13/01/2022"),
+    (None, "Cetes a 28 días", None, None),
+    (None, "Tasa de rendimiento 3/", "5.51", "5.52"),
+    (None, "Cetes a 364 días", None, None),
+    (None, "Plazo en días", "343.0", "N/E"),
+    (None, "Monto asignado 2/", "12000.0", "N/E"),
+    (None, "Tasa de rendimiento 3/", "7.03", "N/E"),
+]
+
+
+def test_parse_banxico_cetes_364_takes_the_364_day_yield() -> None:
+    series = parse_banxico_cetes_364(CF107_ROWS)
+    assert series.to_dict() == {pd.Timestamp("2022-01-06"): pytest.approx(0.0703)}
+
+
+def test_parse_banxico_cetes_364_fails_loudly_without_data() -> None:
+    empty = [*CF107_ROWS[:-1], (None, "Tasa de rendimiento 3/", "N/E", "N/E")]
+    with pytest.raises(ValueError, match="No 364-day"):
+        parse_banxico_cetes_364(empty)
+
+
+def test_banxico_url_uses_milliseconds_for_the_whole_year() -> None:
+    url = banxico_cf107_url(2022)
+    assert "fechaInicio=1640995200000" in url  # 2022-01-01 00:00 UTC
+    assert "fechaFin=1672444800000" in url  # 2022-12-31 00:00 UTC
