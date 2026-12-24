@@ -13,15 +13,15 @@
 
 \begin{document}
 \begin{center}
-{\large\bfseries Can a Macro Fair Value Predict USDMXN? --- One-page summary}\\[2pt]
+{\large\bfseries Can a Macro Fair Value Predict the USDMXN? --- One-page summary}\\[2pt]
 Santiago Cortes Malo Juvera, December 2026
 \end{center}
 
-\paragraph{Question.} Does the gap between USDMXN and a macro fair value predict
+\paragraph{Question:} Does the gap between USDMXN and a macro fair value predict
 1--3 month returns from holding pesos (spot + carry), after costs, better than
 simply holding peso carry?
 
-\paragraph{Design.}
+\paragraph{Design:}
 \begin{itemize}
 \item Fair value: log spot regressed on the log ratio of Mexican to US CPI, the
 12-month rate differential implied by forwards, log Brent and log DXY;
@@ -54,21 +54,21 @@ Same signal held 3 months, Sharpe at 6 bp & $-0.09$ vs.\ carry $+0.08$ & fail \\
 \end{center}
 \vspace{-6pt}
 
-\paragraph{Findings.}
+\paragraph{Findings:}
 \begin{itemize}
-\item \textbf{No version of the signal beats carry.} The real-time gap points
+\item \textbf{No version of the signal beats carry:} The real-time gap points
 the right way but is far from significant, while carry does predict
 second-half returns ($t\approx2.7$).
-\item \textbf{The fundamentals faded after 2008.} At the break the CPI ratio
+\item \textbf{The fundamentals faded after 2008:} At the break the CPI ratio
 coefficient falls from 0.577 to $-0.024$ and the rate differential changes sign;
 DXY stays and becomes the main driver (0.049 to 0.471), while Brent remains
 small. The gap's coefficient on 3-month returns roughly halves between the
 halves (0.228 to 0.111).
-\item \textbf{Value signals arrive early.} While a value signal is on, the peso
+\item \textbf{Value signals arrive early:} While a value signal is on, the peso
 keeps moving against it; the reversal comes after the signal switches off.
-\item \textbf{Look-ahead inflated the original model.} About 74\% of what the old
+\item \textbf{Look-ahead inflated the original model:} About 74\% of what the old
 PPP added to the fit came from spot itself.
-\item \textbf{Usual cutoffs mislead.} With overlapping returns and a gap that
+\item \textbf{Usual cutoffs mislead:} With overlapping returns and a gap that
 contains spot, $t>1.96$ appears in 22\% of histories with no predictability.
 \item \textbf{Momentum was the only positive strategy in both halves}
 (Sharpe 0.45 and 0.13 at 6 bp), but it was a benchmark, not a tested hypothesis.

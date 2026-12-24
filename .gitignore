@@ -33,3 +33,5 @@ paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
 paper/*.pdf
+!paper/main.pdf
+!paper/summary.pdf
