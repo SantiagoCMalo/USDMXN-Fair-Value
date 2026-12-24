@@ -20,9 +20,9 @@
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{5}
 
-\title{Does a Macro Fair Value Predict USDMXN?\\[2pt]
-\large Point-in-time evidence on value, technicals and carry, 2004--2026}
-\author{Santiago Cort\'es}
+\title{Can a Macro Fair Value Predict the USDMXN?\\[2pt]
+\large Evidence on value, technicals and carry (2004--2026)}
+\author{Santiago Cortes Malo Juvera}
 \date{December 2026}
 
 \begin{document}
@@ -30,18 +30,18 @@
 
 \begin{abstract}
 \noindent
-I test whether the gap between USDMXN and a macroeconomic fair value predicts
+This paper tests whether the gap between the spot USDMXN and a macroeconomic fair value predicts
 one- to three-month returns from holding Mexican pesos, after costs, better
-than holding peso carry. Every series enters on its publication date, the fair
+than holding the peso carry. Every series enters on its publication date, the fair
 value uses only past data, and all choices were made on 2004--2015 before
-2015--2026 was opened once. I find no cointegration between fair value and spot,
+2015--2026 was opened once. The tests find no cointegration between fair value and spot,
 even allowing for a structural break, which falls in late 2008. The real-time gap
 points the right way but does not predict returns: its three-month
 $t$-statistic is 1.25 out of sample against a simulated 5\% cutoff of 3.95.
 Adding relative PPP and the technical rules of the original model does not
-help: out of sample, the combined signal has a Sharpe ratio of $-0.40$ at 6 bp
+change the outcome: out of sample, the combined signal has a Sharpe ratio of $-0.40$ at 6 bp
 ($-0.09$ when each signal is held for three months), against $+0.08$ for
-volatility-targeted carry. The answer is no.
+volatility-targeted carry.
 \end{abstract}
 
 \section{Introduction}
@@ -63,7 +63,7 @@ and momentum premia are documented in currencies too, but in portfolios ranked
 across many of them \citep{asness13,menkhoff12}; a fair value for one currency
 has no such diversification.
 
-The project started from a working Excel model (the \emph{FX Monitor}) and an R
+The project started from a working Excel model and an R
 script that estimates two financial fair value regressions, called the FFV
 models below. An audit found three sources of look-ahead: the PPP regressor was
 a 261-day average of spot itself, monthly data were dated by reference month
@@ -81,14 +81,14 @@ a failure.
 
 \subsection{Sources}
 
-Daily Bloomberg data from the FX Monitor cover USDMXN spot, 1-, 3- and 12-month
+Daily Bloomberg data cover USDMXN spot, 1, 3 and 12-month
 forward points, the DXY index and Mexican and US year-on-year CPI. Free
 official sources fill the gaps: CPI index levels from the BIS, Brent spot from
 the EIA, the VIX from CBOE, US CPI release dates from ALFRED, Mexican CPI
 release dates from INEGI's press releases, and 364-day Cetes auction yields
-from Banxico. Series that start in November 2014 (WTI and Brent futures, the US
+from Banco de México. Series that start in November 2014 (WTI and Brent futures, the US
 1-year yield, S\&P~500, Mexbol, remittances) are used only in the FFV models.
-Their Mexican 1-year yield, Bloomberg's generic MBONO, is unchanged for weeks
+It was found that the Mexican 1-year yield, Bloomberg's generic MBono, is unchanged for weeks
 at a time from 2021 and reads 3.92\% from 27 June to 13 July 2022, when the
 364-day Cetes yield was 9.7\%; it is replaced by the Cetes yield (median
 difference $-0.08$ percentage points, correlation 0.98). The weekly panel uses
@@ -105,14 +105,14 @@ after the 10th of the following month, later than every known release.
 Remittances become visible at the end of the second following month, and Cetes
 yields on the auction table date until the next auction. Prices are carried
 over closed markets for at most five business days. Tests on the real data
-check known figures: Mexican CPI for March 2021 (4.67\%) is hidden on 7 April
-and visible on 8 April 2021; US CPI for April 2021 (4.2\%) is hidden on 11 May
+check known figures: Mexican headline CPI for March 2021 (4.67\%) is hidden on 7 April
+and visible on 8 April 2021; US headline CPI for April 2021 (4.2\%) is hidden on 11 May
 and visible on 12 May. The same tests fail on the raw, unlagged data.
 
 \subsection{Variables}
 
-Let $S_t$ be USDMXN (pesos per dollar) and $s_t=\ln S_t$; a rise in $s_t$ is a
-weaker peso. The four drivers of the main model are
+Let $S_t$ be the spot USDMXN (pesos per dollar) and $s_t=\ln S_t$; a rise in $s_t$ is a
+weaker peso. The four drivers of the main model are:
 \begin{align}
 c_t &= \ln\!\left(P^{MX}_{m(t)}\big/P^{US}_{m(t)}\right), &
 d_t &= \ln\!\left(1 + \mathit{pts}^{12M}_t/S_t\right), &
@@ -125,7 +125,7 @@ so the ratio always compares the same month, and $\mathit{pts}^{12M}_t$ are
 $F/S=(1+i^{MX})/(1+i^{US})$, so $d_t$ is the 12-month interest rate
 differential: dividing the points by spot removes spot. DXY contains no peso.
 
-\paragraph{Relative PPP.} The FX Monitor's PPP was a 261-day moving average of
+\paragraph{Relative PPP.} The initial PPP was a 261-day moving average of
 spot times a factor between 0.99997 and 1.00013. It is replaced by
 \begin{equation}
 \mathit{PPP}_t = \exp\left(\kappa + c_t\right),\qquad
@@ -135,14 +135,14 @@ spot times a factor between 0.99997 and 1.00013. It is replaced by
 which moves only with relative prices. The constant $\kappa$, the average real
 exchange rate over 2000--2003, only expresses PPP in pesos per dollar; it ends
 before the sample starts and does not affect any z-score below. In the first
-FFV regression, replacing the old PPP by~\eqref{eq:ppp} lowers $R^2$ from 0.818
-to 0.705, and dropping PPP gives 0.666: about 74\% of what the old PPP added
+FFV regression, replacing the initial PPP by~\eqref{eq:ppp} lowers $R^2$ from 0.818
+to 0.705, and dropping PPP gives 0.666. It was found that about 74\% of what the old PPP added
 came from spot itself.
 
-\section{The fair value model}
+\section{The proposed fair value model}
 
-The fair value is the fitted value of a regression of log spot on fundamentals,
-with spot never on the right-hand side:
+The fair value is the fitted value of a regression of log spot on macro fundamentals,
+with the spot never on the right-hand side of the regression:
 \begin{equation}
 s_t = \alpha + \boldsymbol\beta^\prime \mathbf{x}_t + u_t .
 \label{eq:fv}
@@ -163,7 +163,7 @@ is priced by a regression that contains it:
 \label{eq:gap}
 \end{equation}
 where $q(t)$ is the last re-estimation date strictly before $t$. A positive gap
-means spot is above fair value: the peso looks cheap. Figure~\ref{fig:fv} shows
+means spot is above the fair value: the peso appears to be cheap. Figure~\ref{fig:fv} shows
 spot, PPP and the Core fair value. The coefficients (Figure~\ref{fig:coef}) are
 unstable: the CPI ratio coefficient is negative until 2009 and near 1.8
 afterwards, DXY changes sign several times, and the rate differential is
@@ -249,7 +249,7 @@ before the test: the published 5\% value ($-6.41$) gives false alarms in 8.9\%
 to 11.9\% of samples this size, so the stricter simulated value, $-6.80$, was
 used.
 
-\section{Returns, signals and backtest}
+\section{Returns, signals and the backtest}
 
 \subsection{Returns from holding pesos}
 
@@ -284,9 +284,9 @@ $t>3.95$ at three months. Repeating the simulation after correcting the Mexican
 CPI release dates gives 2.98, 3.31 and 3.85; the fixed values were kept, and no
 result is near either set.
 
-\subsection{Combined signal (variant 1)}
+\subsection{Combined signal (Variant 1)}
 
-Following the FX Monitor, three daily votes $v\in\{-1,0,+1\}$ (+1 = buy pesos)
+Following the initial model in Excel, three daily votes $v\in\{-1,0,+1\}$ (+1 = buy pesos)
 are summed.
 
 \paragraph{Value votes.} For a gap $y_t$, either the PPP gap
@@ -297,13 +297,13 @@ z_t = \frac{y_t-\bar y_{\le t}}{\hat\sigma_{y,\le t}},\qquad
 v_t = \mathbf 1\{z_t>1\} - \mathbf 1\{z_t<-1\},
 \end{equation}
 where the mean and standard deviation use all days up to $t$ (at least 252).
-The FX Monitor used full-sample moments, which is look-ahead.
+The initial model used full-sample moments, which is look-ahead.
 Figure~\ref{fig:z} shows both z-scores.
 
 \paragraph{Technical vote.} With $\mathrm{EMA}^{(n)}_t = \alpha S_t+(1-\alpha)\mathrm{EMA}^{(n)}_{t-1}$
 and $\alpha=2/(n+1)$, the indicators are the 200-day simple average
-$\mathrm{MA}^{200}_t$, the 14-day relative strength index of \citet{wilder78},
-and the MACD histogram \citep{appel05}:
+$\mathrm{MA}^{200}_t$, the 14-day Relative Strength Index (RSI) of \citet{wilder78},
+and the Moving Average Convergence-Divergence (MACD) histogram \citep{appel05}:
 \begin{equation}
 \mathrm{RSI}_t = 100-\frac{100}{1+\bar G_t/\bar L_t},\qquad
 H_t = \underbrace{\mathrm{EMA}^{(12)}_t-\mathrm{EMA}^{(26)}_t}_{\mathrm{MACD}_t}
@@ -311,17 +311,20 @@ H_t = \underbrace{\mathrm{EMA}^{(12)}_t-\mathrm{EMA}^{(26)}_t}_{\mathrm{MACD}_t}
 \end{equation}
 where $\bar G_t=(13\,\bar G_{t-1}+G_t)/14$ and $\bar L_t=(13\,\bar L_{t-1}+L_t)/14$
 average the daily gains $G_t=\max(\Delta S_t,0)$ and losses
-$L_t=\max(-\Delta S_t,0)$, seeded with simple 14-day averages as in the FX
-Monitor. The FX Monitor flagged a MACD turn when $H_t$ was above both $H_{t-1}$
-and $H_{t+1}$, which uses tomorrow's price. The repaired flag confirms
-yesterday's peak today:
+$L_t=\max(-\Delta S_t,0)$, seeded with simple 14-day averages as in the initial model. 
+The initial model flagged a MACD turn when $H_t$ was above both $H_{t-1}$
+and $H_{t+1}$, which uses $t+1$ spot. The repaired flag confirms
+a peak at $t-1$ one day later:
 $T_t=\mathbf 1\{H_{t-1}>H_{t-2},\,H_{t-1}>H_t,\,\operatorname{sgn}H_{t-2}=\operatorname{sgn}H_{t-1}=\operatorname{sgn}H_t\}$.
 The vote, in peso terms, is
 \begin{equation}
 v^{T}_t = \mathbf 1\{S_t>\mathrm{MA}^{200}_t\}\,\mathbf 1\{\mathrm{RSI}_t>70 \lor T_t\}
 - \mathbf 1\{S_t<\mathrm{MA}^{200}_t\}\,\mathbf 1\{\mathrm{RSI}_t<30 \lor T_t\}.
 \end{equation}
-It is contrarian: it buys pesos when USDMXN is in an uptrend but stretched
+The rule times a peso holding: when the peso looks expensive 
+(USDMXN below its 200-day average with RSI below 30, or at a MACD turn) it sells pesos 
+for dollars, and when the peso looks cheap (USDMXN above its average with RSI above 70, 
+or at a MACD turn) it sells those dollars back into pesos to earn the carry 
 (Figure~\ref{fig:tech}).
 
 \paragraph{Score and positions.} The score $Q_t=v^{PPP}_t+v^{Core}_t+v^{T}_t$
@@ -355,6 +358,7 @@ turns confirmed one day later.}
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.88\linewidth]{combined_score}
+\captionsetup{singlelinecheck=false}
 \caption{Combined score $Q_t$; positive values buy pesos.}
 \label{fig:score}
 \end{figure}
@@ -367,7 +371,7 @@ and on the held position at each monthly forward roll,
 \begin{equation}
 \pi_t = w_{t-2}\,r_t - \kappa_c\left(|w_{t-1}-w_{t-2}| + \tfrac{1}{21}|w_{t-1}|\right).
 \end{equation}
-The base cost is 3 bp, an assumption since no bid-ask history was available,
+The base cost is 3 bp, an assumption made without a bid-ask history of the spot,
 with 6 and 9 bp as stress cases. Benchmarks are always long pesos, long pesos at
 10\% volatility, and 12-week momentum,
 $w_t=\operatorname{sgn}\big(\sum_{j=0}^{59}r_{t-j}\big)\min(0.10/\hat\sigma_t,3)$.
@@ -471,7 +475,7 @@ about six market episodes, however, and the strong-sell result rests on two
 days just before the 2008 crash. The technical vote alone was right on 43\% of
 buy days, below the 57\% of simply holding pesos.
 
-The backtest holds a position only while the signal is on, and variant 1 loses
+The backtest holds a position only while the signal is on, and Variant 1 loses
 money (Table~\ref{tab:bt}, panel A). Table~\ref{tab:timing} explains why: the
 value votes switch on while the move against them continues, and the reversal
 comes after they have switched off.
@@ -558,35 +562,53 @@ driver. The real-time half-life of
 60 weeks is shorter than the three to five years typical of PPP deviations
 \citep{rogoff96}, but a signal that closes 1.2\% of the gap a week cannot pay
 for itself after costs, and the timing results show it enters too early. With
-so few independent episodes, any test also has low power, so ``not shown'' is
+few independent episodes, any test also has low power, so ``not shown'' is
 the honest reading rather than ``shown to be absent''.
 
 Momentum was the only strategy with a positive Sharpe ratio in both halves:
 0.45 in the first (1.18 in 2008--2009) and 0.13 in the second at 6 bp. The sign
 agrees with the evidence on currency momentum \citep{menkhoff12}, and with the
 finding that value and momentum returns are negatively correlated
-\citep{asness13}: a value signal buys what has just fallen. The FX Monitor's
-technical vote also bets against the trend, so it adds to that exposure instead
-of offsetting it, and it was the worst component in the first half. Momentum was
-a benchmark here, not a tested hypothesis, and its second-half Sharpe is small.
+\citep{asness13}: a value signal buys what has just fallen. The initial model's
+technical vote also buys the peso after it has fallen, so it adds to that exposure instead
+of offsetting it, and it appeared to be the worst-performing component in the first half. 
+Momentum was a benchmark, not a tested hypothesis, and its second-half Sharpe is small.
 
-Limitations: (i) costs are assumed for lack of bid-ask history, although
-variant 1 loses at every cost level; (ii) the PPP and Core votes share the CPI
+The limitations are (i) costs are assumed for lack of bid-ask history, although
+Variant 1 loses at every cost level; (ii) the PPP and Core votes share the CPI
 ratio, so they are not independent; (iii) US CPI uses the latest BIS values,
-not first releases, which matters little for a non-seasonally adjusted index;
+not first releases, which matters less for a non-seasonally adjusted index;
 (iv) Mexican CPI before December 2013 uses a conservative rule instead of
 actual release dates; (v) the second half was not fully unseen: the original R
-model had been fitted through November 2026, the early audit fitted the models
-through 2022 (coefficients only, no returns), and the author lived through the
-period. Apart from that audit, the project estimated no model and computed no
-return on the second half before the final run.
+model (FFV) had been fitted through November 2026, and the early audit fitted the models
+through 2022 (coefficients only, no returns). Apart from that audit, the project estimated 
+no model and computed no return on the second half before the final run.
 
 \section{Conclusion}
 
 Built only from information available at the time, a macro fair value for
-USDMXN does not predict one- to three-month peso returns, and neither it nor a
-combination with relative PPP and the FX Monitor's technical rules beats peso
-carry after costs in 2015--2026. The work carries three lessons for the
+the USDMXN does not predict one- to three-month peso returns, and neither it nor a
+combination with relative PPP and the technical rules beats peso
+carry after costs in 2015--2026.
+
+The model also shows that the macro fundamentals lost much of their hold on the
+peso. At the 2008 break (Table~\ref{tab:gh}), the CPI ratio coefficient fell
+from 0.577 to $-0.024$, so relative inflation stopped explaining the level of
+the peso, and the rate differential changed sign, from 0.397 to $-1.591$. The
+dollar is the fundamental that stayed: the DXY coefficient rose almost tenfold,
+from 0.049 to 0.471, and became the main driver. Oil did not take that role:
+Brent's coefficient doubled, from $-0.050$ to $-0.100$, but a 10\% move in Brent
+still moves the fair value by only about 1\%. The gap's link with later returns
+also weakened: its coefficient roughly halved between the two halves, from 0.228
+to 0.111 at three months (0.067 to 0.036 at one month, 0.171 to 0.079 at two),
+though neither half is significant, while carry became significant. The
+model was right most often in the first half, when strong buys paid off on 64\%
+of days against 57\% for holding pesos and strong sells on 63\% against 43\%,
+in about six market episodes. In the second half, buy episodes were right 54\%
+of the time and strong buys 47\%, both below the 65\% of simply holding pesos;
+only sell episodes beat chance, 45\% against 35\%.
+
+The work carries three lessons for the
 original model: a regressor built from spot inflates fit (74\% of the old PPP's
 contribution); full-sample estimation and next-day indicators create
 performance that cannot be traded; and with overlapping returns and a gap that
