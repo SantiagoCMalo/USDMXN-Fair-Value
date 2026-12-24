@@ -55,6 +55,21 @@ plt.rcParams.update(
 )
 
 
+def split_line(ax: plt.Axes, date: pd.Timestamp, label: bool = True) -> None:
+    """Mark where the locked second half starts."""
+    ax.axvline(date, color=MUTED, linestyle=":", linewidth=1)
+    if label:
+        ax.annotate(
+            "second half →",
+            (date, 0),
+            xycoords=("data", "axes fraction"),
+            xytext=(3, 4),
+            textcoords="offset points",
+            color=MUTED,
+            fontsize=8,
+        )
+
+
 def save(fig: plt.Figure, name: str) -> None:
     """Write one figure."""
     fig.savefig(OUT / f"{name}.pdf")
@@ -70,7 +85,7 @@ def main() -> None:
         settings["combined"],
         settings["backtest"],
     )
-    end = pd.Timestamp(sample["oos_end"])
+    end, split = pd.Timestamp(sample["oos_end"]), pd.Timestamp(sample["oos_start"])
     folder = ROOT / "data/processed"
     weekly = pd.read_parquet(folder / "panel_weekly.parquet").loc[:end]
     daily = pd.read_parquet(folder / "panel_daily.parquet").loc[:end]
@@ -105,6 +120,7 @@ def main() -> None:
         linewidth=0.8,
         label="−1 SD",
     )
+    split_line(ax, split)
     ax.set_title("USDMXN, relative PPP and the core fair value")
     ax.set_ylabel("MXN per USD")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3, fontsize=8)
@@ -123,6 +139,7 @@ def main() -> None:
         line = np.exp(daily_fair_value(daily, result.coefficients)).loc["2014-11-01":]
         ax.plot(line, color=FFV_GRAY, linestyle=style, linewidth=0.9, label=label)
     ax.plot(fair.loc["2014-11-01":], color=FAIR, linewidth=0.9, label="Core fair value")
+    split_line(ax, split)
     ax.set_title("The original FFV models, estimated with past data only")
     ax.set_ylabel("MXN per USD")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=8)
@@ -136,8 +153,26 @@ def main() -> None:
     ]
     for ax, (z, title) in zip(axes, pairs, strict=True):
         ax.plot(z, color=FAIR, linewidth=0.9)
+        ax.axhline(1, color=PLUS, linestyle="--", linewidth=0.8)
+        ax.axhline(-1, color=MINUS, linestyle="--", linewidth=0.8)
+        ax.axhline(0, color=MUTED, linewidth=0.6)
         ax.set_title(title)
         ax.set_ylabel("SD from past mean")
+        split_line(ax, split, label=ax is axes[0])
+    axes[0].annotate(
+        "above +1: buy MXN",
+        (0.01, 0.9),
+        xycoords="axes fraction",
+        color=PLUS,
+        fontsize=8,
+    )
+    axes[0].annotate(
+        "below −1: sell MXN",
+        (0.01, 0.04),
+        xycoords="axes fraction",
+        color=MINUS,
+        fontsize=8,
+    )
     save(fig, "value_zscores")
 
     # 4. Technicals, on a two-year window
@@ -183,6 +218,8 @@ def main() -> None:
     axes[0].set_ylabel("MXN per USD")
     axes[0].legend(loc="upper right", fontsize=8)
     axes[1].plot(rsi.loc[w], color=FAIR, linewidth=0.9)
+    axes[1].axhline(70, color=PLUS, linestyle="--", linewidth=0.8)
+    axes[1].axhline(30, color=MINUS, linestyle="--", linewidth=0.8)
     axes[1].set_ylabel("RSI (14)")
     axes[1].set_ylim(0, 100)
     h = hist.loc[w]
@@ -205,6 +242,8 @@ def main() -> None:
     ax.fill_between(
         score.index, score.where(score < 0, 0), step="post", color=MINUS, linewidth=0
     )
+    ax.axhline(0, color=MUTED, linewidth=0.6)
+    split_line(ax, split)
     ax.set_yticks([-3, -2, -1, 0, 1, 2, 3])
     ax.set_title("Combined score: PPP + core + technical votes")
     ax.set_ylabel("Score (+ buy MXN)")
@@ -220,7 +259,9 @@ def main() -> None:
     fig, axes = plt.subplots(2, 2, figsize=(6.5, 4.0), sharex=True)
     for ax, (name, title) in zip(axes.flat, labels.items(), strict=True):
         ax.plot(fit.coefficients[name], color=FAIR, drawstyle="steps-post")
+        ax.axhline(0, color=MUTED, linewidth=0.6)
         ax.set_title(title)
+        split_line(ax, split, label=False)
     fig.suptitle(
         "Core model coefficients, re-estimated each quarter", fontsize=10, color="black"
     )
@@ -267,6 +308,8 @@ def main() -> None:
             color=SPOT,
             va="center",
         )
+    ax.axhline(0, color=MUTED, linewidth=0.6)
+    split_line(ax, split)
     ax.set_title(f"Cumulative net return, costs {bps} bp")
     ax.set_ylabel("Cumulative log return (%)")
     save(fig, "performance")
